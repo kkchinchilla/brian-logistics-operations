@@ -233,3 +233,10 @@
  .plan-datebar .plan-month-picker{max-width:none;width:0;min-width:110px}
  .plan-header .plan-x{min-width:44px;width:44px;height:44px}
 }
+
+/* Named templates can be saved before choosing an apply-time driver. */
+.plan-name1475{display:flex;flex-direction:column;gap:7px;max-width:440px;margin:0 0 16px;color:#dedfe1;font-size:12px}
+.plan-name1475 input{width:100%;min-width:0}
+.plan-topbar [hidden]{display:none!important}
+.plan-topbar select{max-width:250px;min-width:0}
+@media(max-width:767px){.plan-topbar{display:grid;grid-template-columns:72px minmax(0,1fr)}.plan-topbar select{max-width:100%;width:100%}.plan-topbar .plan-ref{grid-column:1/-1}}

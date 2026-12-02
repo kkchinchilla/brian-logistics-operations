@@ -43,7 +43,7 @@ const VehicleDeletion1471=(()=>{
   const q=new URLSearchParams();if(item.service_date)q.set('date',item.service_date);
   // A driver filter also finds actual-vehicle changes and legacy-only references.
   if(item.driver_name)q.set('q',item.driver_name);
-  if(item.kind==='templates')q.set('template_driver',item.driver_id);
+  if(item.kind==='templates')q.set(item.driver_id?'template_driver':'template_id',item.driver_id||item.record_id);
   return 'ui-attendance.html?'+q;
  }
  function render(){
@@ -60,7 +60,7 @@ const VehicleDeletion1471=(()=>{
     if(key==='bindings')body+='<p class="vehicle-help1471">綁定截止日仍算有效。請先確認與調整綁定期間。</p><button type="button" class="btn" id="vehicle-resolve-binding1471">管理綁定</button>';
     else{
      body+='<ul>';
-     for(const item of state.items.filter(x=>x.kind===key))body+=`<li><span>${esc(item.driver_name||'司機')} · ${esc(item.service_date||'單日範本')}<small>${esc(sources[item.source]||'排班範本')}${key==='records'?' #'+esc(item.record_id):''}</small></span><a class="btn" href="${esc(recordLink(item))}" target="_blank" rel="noopener">${key==='templates'?'開啟範本':'查看出勤'}<span class="vehicle-sr-only1471">（另開分頁）</span></a></li>`;
+     for(const item of state.items.filter(x=>x.kind===key))body+=`<li><span>${esc(item.driver_name||(item.kind==='templates'?'共用範本':'司機'))} · ${esc(item.service_date||'單日範本')}<small>${esc(sources[item.source]||'排班範本')}${key==='records'?' #'+esc(item.record_id):''}</small></span><a class="btn" href="${esc(recordLink(item))}" target="_blank" rel="noopener">${key==='templates'?'開啟範本':'查看出勤'}<span class="vehicle-sr-only1471">（另開分頁）</span></a></li>`;
      body+='</ul>';
     }
     body+='</section>';

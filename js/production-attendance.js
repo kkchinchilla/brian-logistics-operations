@@ -43,7 +43,8 @@ $('#filter').oninput=paintBoard;$('#close').onclick=closeOrReopen;$('#new-run').
 initSchedule143();
 if(linked?.get('q'))$('#filter').value=linked.get('q').slice(0,200);
 await fetchBoard();
-if(linked?.get('template_driver'))await safePlan143(()=>openPlan143(linked.get('template_driver')));
+if(linked?.get('template_id'))await safePlan143(()=>openPlan143(null,linked.get('template_id')));
+else if(linked?.get('template_driver'))await safePlan143(()=>openPlan143(linked.get('template_driver')));
 }
 
 async function refreshBoard143(){try{await fetchBoard();}catch(e){notify('出勤資料重新載入失敗，請重新整理：'+(e.message||String(e)));}}
@@ -285,7 +286,9 @@ function editAttendanceCell145(driverId,category,slot,run=null,extra=null,standb
  const currentRoute=duty?duty.kind:standby?'standby':run?(observation?.actual_route_id??run.route_id):extra?.actual_route_id;
  const currentVehicle=run?(observation?.actual_vehicle_id??run.vehicle_id):extra?.actual_vehicle_id;
  const currentNote=duty?duty.note:standby?standby.note:run?(observation?.actual_note??run.dispatcher_notes??''):(extra?.actual_note||'');
- const routeOptions=routes.filter(x=>x.active||String(x.id)===String(currentRoute))
+ const cellZone=category?String(groupLabel1469(category)).trim():'';
+ const eligibleCellRoutes=routes.filter(x=>String(x.id)===String(currentRoute)||(x.active&&(!cellZone||String(x.temperature_zone||'').trim()===cellZone)));
+ const routeOptions=eligibleCellRoutes
    .map(x=>option(x.id,`${x.route_name||'未設定路線名稱'} · ${x.temperature_zone||''}`,currentRoute)).join('');
  const vehicleOptions=vehicles.filter(x=>x.active||String(x.id)===String(currentVehicle))
    .map(x=>option(x.id,x.plate_number,currentVehicle)).join('');
@@ -300,6 +303,7 @@ function editAttendanceCell145(driverId,category,slot,run=null,extra=null,standb
  const source1410={kind:duty?"duty":standby?"standby":run?"run":extra?"extra":"empty",id:duty?.id||standby?.id||run?.id||extra?.id||null,revision:Number(duty?.revision||standby?.revision||expectedRunRevision||extra?.revision||0),observation_revision:expectedObservationRevision};
  modal(`${name(driverId)}${slotLabel}`,`<p class="note">${esc(explanation)}</p>`+
   `<label for="cell-route">路線</label><select class="field" id="cell-route">${option('','未指派',currentRoute||'')}${option('standby','值班',currentRoute)}${option('follow_along','跟車',currentRoute)}${option('learning','學習',currentRoute)}${routeOptions}</select>`+
+  (cellZone?`<p class="note">${eligibleCellRoutes.length?`配送路線依「${esc(cellZone)}」溫層篩選；既有趟次保留原路線。`:`目前沒有「${esc(cellZone)}」的啟用路線，請至路線管理確認溫層。`}</p>`:'')+
   `<div id="cell-vehicle-fields"><label for="cell-vehicle">車號</label><select class="field" id="cell-vehicle">${option('','未指派',currentVehicle||'')}${vehicleOptions}</select></div>`+
   '<p class="note" id="cell-rental-hint" role="status"></p><p class="note" id="cell-fixed-time"></p>'+
   `<div id="cell-duty-help" hidden><p class="note">選擇勤務後，只需填寫備註；不需車輛、配送趟次或起迄時間。值班、跟車與學習結案後依共用勤務費率每筆計酬，不另增加配送趟次或租車扣款。</p></div>`+
