@@ -125,7 +125,8 @@ function attendanceRoster(){
  const recorded=new Set([...allBoardRuns,...runs,...extraTrips.filter(x=>x.status==='active'),...standbyShifts,...dutyEntries,
   ...driverDays.filter(x=>x.is_leave||x.has_plan_exception||x.applied_rows?.length)].map(x=>x.driver_id));
  for(const id of executionDrivers143)recorded.add(id);
- return drivers.filter(d=>d.active||recorded.has(d.id));
+ const positions=new Map((attendanceLayout1469?.driver_order||[]).map((id,index)=>[id,index]));
+ return drivers.filter(d=>d.active||recorded.has(d.id)).sort((a,b)=>(positions.get(a.id)??Number.MAX_SAFE_INTEGER)-(positions.get(b.id)??Number.MAX_SAFE_INTEGER));
 }
 function paintLegacyBoard(){
  const term=($('#filter')?.value||'').toLocaleLowerCase();
