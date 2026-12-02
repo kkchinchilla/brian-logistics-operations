@@ -14,6 +14,7 @@ jobs:
       - run: npm ci
       - run: npm run build && npm run check
       - run: npm test
+      - run: npm run test:attendance-settings
       - run: node tests/increment_1431/database.mjs
       - run: node tests/increment_1434/monthly-back.mjs
       - run: node tests/increment_1435/report-export.mjs
@@ -34,7 +35,7 @@ jobs:
       - run: npm run test:demo
       - uses: actions/upload-artifact@v4
         with:
-          name: app-1.4.68
+          name: app-1.4.69
           path: dist/
       - name: Upload GitHub Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -51,12 +52,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run build && npm run test:ui-layout
+      - run: npm run build && npm run test:ui-layout && npm run test:attendance-settings-ui
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: compact-date-layout-1.4.68
-          path: tests/increment_1464/_screenshots/
+          name: dashboard-layout-1.4.69
+          path: |
+            tests/increment_1464/_screenshots/
+            tests/increment_1469/_screenshots/
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [verify, layout]

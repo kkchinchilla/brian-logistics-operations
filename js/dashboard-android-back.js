@@ -31,6 +31,7 @@
    ['rate-modal','open','rate-cancel','save-form'],
    ['drawer','open','cancel-form','save-form'],
    ['modal','open','modal-cancel','modal-save'],
+   ['board-settings1469','open','board-settings-close','board-settings-save'],
    ['plan-panel','show','plan-x','plan-x'],
    ['monthly-detail','open','close-detail',null]
   ];

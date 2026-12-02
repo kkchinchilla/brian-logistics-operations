@@ -35,6 +35,10 @@
   state.calls.push({rpc:name,args});const hold=state.hold,fail=state.fail;if(hold)await hold;
   if(fail)return {error:{message:'Synthetic RPC failure'}};
   if(name==='dashboard_get_capabilities')return {data:{increment:'1.4.6',can_manage_finance:false}};
+  if(name==='dashboard_get_attendance_layout'){
+   const groups=[['日配','日',2],['OC','OC',3],['鮮二','鮮二',3],['冷凍','冷凍',4],['低鮮','低鮮',4]].map(([key,prefix,base])=>({key,label:key,prefix,base,count:tables.daily_attendance_slot_counts.find(x=>x.service_date===args.p_date&&x.category===key)?.slot_count||base}));
+   return {data:{groups,shared_groups:groups,revision:1,closed:false}};
+  }
   if(name==='dashboard_get_attendance_day_state')return {data:{closed:false,closed_at:null}};
   // Deliberately return another driver's RPC rows to verify defensive UI filtering too.
   if(name==='dashboard_get_attendance_standby')return {data:standby.filter(x=>x.service_date===args.p_date)};

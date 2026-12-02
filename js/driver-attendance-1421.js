@@ -1,8 +1,8 @@
 /* Drivers read only their own schedule. No edit or approval actions. */
 const DriverAttendance1421=(()=>{
  let date='',token=0;
- const groupOrder=['日配','OC','鮮二','冷凍','低鮮'];
- const category=x=>x.attendance_category?x.attendance_category+(x.attendance_slot_index||''):'其他勤務';
+ let groupOrder=[],groupLabels={};
+ const category=x=>x.attendance_category?(groupLabels[x.attendance_category]||x.attendance_category)+(x.attendance_slot_index||''):'其他勤務';
  const fail=result=>{if(result.error)throw result.error;return result.data;};
  async function init(){
   document.body.dataset.attendanceView='driver';
@@ -24,11 +24,11 @@ const DriverAttendance1421=(()=>{
   $('#driver-content').innerHTML='<p class="driver-empty">正在載入班表…</p>';
   try{
    const own=q=>q.eq('driver_id',id).eq('service_date',day);
-   const [scheduled,extras,days,standbyResult,dutyResult]=await Promise.all([
+   const [scheduled,extras,days,standbyResult,dutyResult,layoutResult]=await Promise.all([
     allPagedRows('runs','id,driver_id,route_id,vehicle_id,status,is_rental,dispatcher_notes,temperature_zone_snapshot,attendance_category,attendance_slot_index',own),
     allPagedRows('daily_attendance_extra_trips','id,driver_id,status,actual_route_id,actual_vehicle_id,is_rental,actual_note,attendance_category,attendance_slot_index',own),
     rows('attendance_driver_days','driver_id,is_leave',own),
-    db.rpc('dashboard_get_attendance_standby',{p_date:day}),db.rpc('dashboard_get_attendance_duties',{p_date:day})
+    db.rpc('dashboard_get_attendance_standby',{p_date:day}),db.rpc('dashboard_get_attendance_duties',{p_date:day}),readAttendanceLayout1469(day).then(data=>({data}))
    ]);
    const standby=fail(standbyResult),duties=fail(dutyResult);
    if(!Array.isArray(standby)||!Array.isArray(duties))throw Error('勤務資料載入失敗');
@@ -43,6 +43,8 @@ const DriverAttendance1421=(()=>{
     vehicleIds.length?allPagedRows('vehicles','id,plate_number',q=>q.in('id',vehicleIds)):[]
    ]);
    if(request!==token||day!==date)return;
+   const layout=fail(layoutResult);if(!Array.isArray(layout?.groups))throw Error('表格設定載入失敗');
+   groupOrder=layout.groups.map(g=>g.key);groupLabels=Object.fromEntries(layout.groups.map(g=>[g.key,g.label]));
    const index=x=>{const n=groupOrder.indexOf(x.attendance_category);return n<0?groupOrder.length:n;};
    items.sort((a,b)=>index(a)-index(b)||(a.attendance_slot_index||0)-(b.attendance_slot_index||0)||a.id-b.id);
    render(day,items,routeList,vehicleList,days.some(x=>x.driver_id===id&&x.is_leave));

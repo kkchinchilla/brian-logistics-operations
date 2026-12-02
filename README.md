@@ -1,6 +1,6 @@
 # 貨易通
 
-Current release: **Increment 1.4.67 — mobile route page scrolling** (2026-10-30). See the [increment record](docs/INCREMENT_1_4_67.md). See the [preparation handoff](docs/android/PRE_PLAY_HANDOFF.md) and [acceptance tracker](docs/android/RELEASE_READINESS.md). Android remains in testing; this is not public-launch approval.
+Current web release: **Increment 1.4.69 — Brian-controlled attendance table settings** (2026-12-02). See the [increment record](docs/INCREMENT_1_4_69.md). Android packaging remains at the existing testing release; this increment deploys the web system.
 
 Traditional Chinese logistics dispatch, daily attendance, route and vehicle management, and monthly payroll reconciliation. Vanilla HTML/CSS/JavaScript with Supabase Auth, PostgreSQL, RPCs and row-level security.
 

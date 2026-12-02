@@ -1,15 +1,27 @@
 let ownerBindings=[],closeoutReady1421=false;
 let boardDate=today(),runs=[],drivers=[],vehicles=[],routes=[],observations=[],extraTrips=[],standbyShifts=[],dutyEntries=[],closeout=null,boardRequest=0,actualWriteReady=false,actualWriteError="";
-// Attendance columns are explicit Excel groups, NOT route temperature_zone.
-const attendanceGroups=[
- {name:'日配',prefix:'日',base:2},{name:'OC',prefix:'OC',base:3},
- {name:'鮮二',prefix:'鮮二',base:3},{name:'冷凍',prefix:'冷凍',base:4},
- {name:'低鮮',prefix:'低鮮',base:4}
-];
+// Stable category IDs are distinct from the labels Brian edits.
+let attendanceGroups=[],templateGroups1469=[],attendanceLayout1469=null;
 const MAX_ATTENDANCE_COLUMNS=30;
 const defaultSlotCounts=()=>Object.fromEntries(attendanceGroups.map(g=>[g.name,g.base]));
-let slotCounts=defaultSlotCounts(),slotReady=false,slotLoadError='';
+let slotCounts={},slotReady=false,slotLoadError='';
+const groupLabel1469=key=>attendanceGroups.find(g=>g.name===key)?.label||templateGroups1469.find(g=>g.name===key)?.label||key;
 const buckets=['常溫','冷藏','冷凍','低鮮'];
+
+async function readAttendanceLayout1469(date){
+ const {data,error}=await db.rpc('dashboard_get_attendance_layout',{p_date:date});
+ if(error){
+  // Only the separate reviewer build can read its pre-migration five-group layout.
+  // Authentication/network failures never fall back, and company builds fail closed.
+  if(typeof REVIEW_ATTENDANCE_LAYOUT_COMPAT!=='undefined'&&REVIEW_ATTENDANCE_LAYOUT_COMPAT&&error.code==='PGRST202'){
+   const saved=supervisor()?await rows('daily_attendance_slot_counts','category,slot_count',q=>q.eq('service_date',date)):[];
+   const groups=[['日配','日',2],['OC','OC',3],['鮮二','鮮二',3],['冷凍','冷凍',4],['低鮮','低鮮',4]].map(([key,prefix,base])=>({key,label:key,prefix,base,count:saved.find(x=>x.category===key)?.slot_count||base}));
+   return {groups,shared_groups:groups,revision:0,settings_available:false};
+  }
+  throw error;
+ }
+ if(!Array.isArray(data?.groups)||!data.groups.length)throw Error('表格設定載入失敗');return data;
+}
 
 async function loadPage(){
 if(!supervisor())return DriverAttendance1421.init();
@@ -20,7 +32,7 @@ if(!supervisor())return DriverAttendance1421.init();
  allPagedRows('vehicle_owner_bindings','id,driver_id,vehicle_id,effective_from,effective_to')
 ]);
 $('#head-actions').insertAdjacentHTML('afterbegin',`<div class="date-navigation"><button class="btn icon-nav" id="previous" aria-label="前一天"><svg class="date-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg></button><input class="field" type="date" id="service-date" value="${boardDate}" aria-label="出勤日期"><button class="btn icon-nav" id="following" aria-label="後一天"><svg class="date-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></button></div><button id="new-run" class="btn primary" ${supervisor()?'':'hidden'}>＋ 新增配送趟次</button><button id="close" class="btn" ${supervisor()?'':'hidden'}>結案</button>`);
-$('#page').innerHTML=`<div class="tools board-tools"><div class="attendance-operations"><button type="button" class="btn plan-open" id="template-open" hidden>單日範本／批次排班</button><button type="button" class="btn" id="adjust-slots" hidden>調整趟數</button><div class="board-legend"><span class="legend-dot"></span>黃色代表已異動</div></div><input class="field search" id="filter" placeholder="搜尋司機、車號、路線" aria-label="搜尋出勤資料"></div><div id="attendance-table"></div><div id="attendance-note" class="note"></div>`;
+$('#page').innerHTML=`<div class="tools board-tools"><div class="attendance-operations"><button type="button" class="btn plan-open" id="template-open" hidden>單日範本／批次排班</button><button type="button" class="btn" id="adjust-slots" hidden>表格設定</button><div class="board-legend"><span class="legend-dot"></span>黃色代表已異動</div></div><input class="field search" id="filter" placeholder="搜尋司機、車號、路線" aria-label="搜尋出勤資料"></div><div id="attendance-table"></div><div id="attendance-note" class="note"></div>`;
 $('#service-date').onchange=e=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)){e.target.value=boardDate;return;}boardDate=e.target.value;refreshBoard143()};
 $('#previous').onclick=()=>shift(-1);$('#following').onclick=()=>shift(1);
 $('#filter').oninput=paintBoard;$('#close').onclick=closeOrReopen;$('#new-run').onclick=()=>scheduleEditor();$('#adjust-slots').onclick=openSlotEditor;
@@ -35,17 +47,17 @@ async function fetchBoard(){
  globalThis.CompactDateNavigation?.refresh($('#service-date'));
  const date=boardDate,req=++boardRequest;
  scheduleReady=false;actualWriteReady=false;closeoutReady1421=false;$('#close').disabled=true;$('#new-run').disabled=true;$('#template-open').disabled=true;
- // The new run columns require migration 141. Until then preserve the old 1.4 board.
- let nextRuns, nextSlots, newSlotReady=true, nextError='';
+ // Read labels and column counts together; never infer groups from temperature.
+ let nextRuns, nextLayout, newSlotReady=true, nextError='';
  try{
-  [nextRuns,nextSlots]=await Promise.all([
+  [nextRuns,nextLayout]=await Promise.all([
    allPagedRows('runs','id,service_date,route_id,driver_id,vehicle_id,status,is_rental,dispatcher_notes,temperature_zone_snapshot,attendance_category,attendance_slot_index,dashboard_schedule_revision',q=>q.eq('service_date',date).order('id')),
-   rows('daily_attendance_slot_counts','service_date,category,slot_count',q=>q.eq('service_date',date))
+   readAttendanceLayout1469(date)
   ]);
  }catch(e){
   newSlotReady=false;nextError=e.message||'欄位設定尚未安裝';
   nextRuns=await rows('runs','id,service_date,route_id,driver_id,vehicle_id,status,is_rental,dispatcher_notes,temperature_zone_snapshot',q=>q.eq('service_date',date).order('id'));
-  nextSlots=[];
+  nextLayout=null;
  }
  let nextObservations=[],nextExtras=[],ready=true,detailError='';
  // Fail safe when 142 has not been installed: continue displaying 141 data,
@@ -89,8 +101,13 @@ async function fetchBoard(){
  runs=nextRuns.filter(r=>r.status!=='cancelled'||nextObservations.some(o=>o.run_id===r.id));observations=nextObservations;extraTrips=nextExtras;standbyShifts=nextStandby;dutyEntries=nextDuties;closeout=nextCloseout;closeoutReady1421=closeoutOK;
  actualWriteReady=ready;actualWriteError=detailError;
  slotReady=newSlotReady;slotLoadError=nextError;
- slotCounts=defaultSlotCounts();
- for(const rec of nextSlots){if(Object.hasOwn(slotCounts,rec.category))slotCounts[rec.category]=Number(rec.slot_count)}
+ attendanceLayout1469=nextLayout;
+ if(nextLayout){
+  attendanceGroups=nextLayout.groups.map(g=>({name:g.key,label:g.label,prefix:g.prefix,base:g.base}));
+  templateGroups1469=(nextLayout.shared_groups||nextLayout.groups).map(g=>({name:g.key,label:g.label,prefix:g.prefix,base:g.base}));
+  slotCounts=Object.fromEntries(nextLayout.groups.map(g=>[g.key,g.count]));
+ }else{attendanceGroups=[];templateGroups1469=[];slotCounts={};actualWriteReady=false;scheduleReady=false;}
+
  $('#close').disabled=!closeoutOK;
  paintBoard();
 }
@@ -154,13 +171,14 @@ function paintBoard(){
  const oldScroll=$('#attendance-table .scroll');const keepPosition=$('#attendance-table')?.dataset.serviceDate===boardDate;
  const pos=keepPosition&&oldScroll?{x:oldScroll.scrollLeft,y:oldScroll.scrollTop}:{x:0,y:0};
  if(!slotReady){
-  paintLegacyBoard();
-  $('#adjust-slots').hidden=true;$('#template-open').hidden=true;
-  $('#attendance-note').textContent+=' · 尚未安裝 141 出勤欄位 SQL，暫使用舊版溫層分組。';
+  $('#attendance-table').innerHTML='<div class="note alert" role="alert">表格設定載入失敗，請重新整理。<button class="btn" id="retry-layout1469">重新載入</button></div>';
+  $('#retry-layout1469').onclick=refreshBoard143;
+  $('#adjust-slots').hidden=true;$('#template-open').hidden=true;$('#new-run').disabled=true;$('#close').disabled=true;
+  $('#attendance-note').textContent=slotLoadError;
   return;
  }
  const isClosed=!!closeout?.closed_at;
- $('#adjust-slots').hidden=!supervisor()||isClosed;
+ $('#adjust-slots').hidden=!finance()||attendanceLayout1469?.settings_available===false;
  $('#template-open').hidden=!supervisor();$('#template-open').disabled=!scheduleReady;
  const term=($('#filter')?.value||'').toLocaleLowerCase();
  const unmatched=runs.filter(r=>!attendanceGroups.some(g=>g.name===r.attendance_category)||!Number.isInteger(r.attendance_slot_index)||r.attendance_slot_index<1);
@@ -169,7 +187,7 @@ function paintBoard(){
  const otherMax=Math.max(0,...Array.from(othersByDriver.values(),x=>x.length));
  const activeExtras=extraTrips.filter(x=>x.status==='active');
  const occupiedMax=g=>Math.max(0,...dutyEntries.filter(x=>x.attendance_category===g.name).map(x=>x.attendance_slot_index||0),...standbyShifts.filter(x=>x.attendance_category===g.name).map(x=>x.attendance_slot_index||0),...runs.filter(r=>r.attendance_category===g.name).map(r=>r.attendance_slot_index||0),...activeExtras.filter(x=>x.attendance_category===g.name).map(x=>x.attendance_slot_index||0));
- const groups=attendanceGroups.map(g=>({name:g.name,prefix:g.prefix,count:Math.max(1,slotCounts[g.name]||g.base,occupiedMax(g))}));
+ const groups=attendanceGroups.map(g=>({name:g.name,label:g.label,prefix:g.prefix,count:Math.max(1,slotCounts[g.name]||g.base,occupiedMax(g))}));
  if(otherMax)groups.push({name:'其他路線',prefix:'其他',count:otherMax});
  const unplacedStandby=standbyShifts.filter(x=>!x.attendance_category);
  const unplacedCount=Math.max(0,...drivers.map(d=>unplacedStandby.filter(x=>x.driver_id===d.id).length));
@@ -177,10 +195,10 @@ function paintBoard(){
  const matching=attendanceRoster().filter(d=>{
   const mine=runs.filter(r=>r.driver_id===d.id);
   const extras=activeExtras.filter(x=>x.driver_id===d.id);
-  return !term||[d.display_name,...mine.flatMap(r=>[routeLabel1424(observations.find(o=>o.run_id===r.id)?.actual_route_id??r.route_id),plate(r.vehicle_id),r.attendance_category]),...extras.flatMap(x=>[routeLabel1424(x.actual_route_id),plate(x.actual_vehicle_id),x.attendance_category]),...dutyEntries.filter(x=>x.driver_id===d.id).flatMap(x=>[dutyLabel1411(x.kind),'不指定',x.note]),...standbyShifts.filter(x=>x.driver_id===d.id).flatMap(x=>['值班','不指定',x.note])].join(' ').toLocaleLowerCase().includes(term);
+  return !term||[d.display_name,...mine.flatMap(r=>[routeLabel1424(observations.find(o=>o.run_id===r.id)?.actual_route_id??r.route_id),plate(r.vehicle_id),groupLabel1469(r.attendance_category)]),...extras.flatMap(x=>[routeLabel1424(x.actual_route_id),plate(x.actual_vehicle_id),groupLabel1469(x.attendance_category)]),...dutyEntries.filter(x=>x.driver_id===d.id).flatMap(x=>[dutyLabel1411(x.kind),'不指定',x.note]),...standbyShifts.filter(x=>x.driver_id===d.id).flatMap(x=>['值班','不指定',x.note])].join(' ').toLocaleLowerCase().includes(term);
  });
  let thead='<thead><tr class="category"><th class="sticky" rowspan="2">司機</th><th class="attendance-leave" rowspan="2">休假</th>';
- for(const group of groups)thead+=`<th colspan="${group.count*2}">${esc(group.name)}</th>`;
+ for(const group of groups)thead+=`<th colspan="${group.count*2}">${esc(group.label||group.name)}</th>`;
  thead+='</tr><tr class="subheading">';
  for(const group of groups)for(let i=1;i<=group.count;i++)thead+=`<th class="attendance-route ${i===1?'group-start':''}">${esc(group.prefix+i)}</th><th>車號</th>`;
  thead+='</tr></thead>';
@@ -206,7 +224,7 @@ function paintBoard(){
      if(editable&&(r||!['其他路線','其他值班'].includes(group.name))){
       const attr=duty?`data-duty="${duty.id}"`:standby?`data-standby="${standby.id}"`:r?`data-run="${r.id}"`:extra?`data-extra="${extra.id}"`:`data-add="1" data-driver="${esc(d.id)}" data-category="${esc(group.name)}" data-slot="${i}"`;
       const desc=duty?'編輯'+dutyLabel1411(duty.kind):standby?'編輯值班':r?'編輯':extra?'編輯臨時趟次':supervisor()?'新增勤務':'申請新增勤務';
-      cells+=`<button type="button" class="cell ${empty?'add-actual':''}" ${attr} ${standby||duty?`title="${esc((standby||duty).note||'')}"`:""} aria-label="${desc}${esc(d.display_name)}${esc(group.name)}${i}">${esc(value||(empty?'＋':''))}</button>`;
+      cells+=`<button type="button" class="cell ${empty?'add-actual':''}" ${attr} ${standby||duty?`title="${esc((standby||duty).note||'')}"`:""} aria-label="${desc}${esc(d.display_name)}${esc(group.label||group.name)}${i}">${esc(value||(empty?'＋':''))}</button>`;
      }else cells+=standby?`<span title="${esc(standby.note||'')}">${esc(value)}</span>`:esc(value||'');
      cells+='</td>';
     }
@@ -230,32 +248,7 @@ function paintBoard(){
 }
 
 function openSlotEditor(){
- if(!supervisor()||!slotReady||closeout?.closed_at)return;
- const date=boardDate;
- const draft={...slotCounts};
- const usedCounts=Object.fromEntries(attendanceGroups.map(g=>[g.name,Math.max(0,...dutyEntries.filter(x=>x.attendance_category===g.name).map(x=>x.attendance_slot_index||0),...standbyShifts.filter(x=>x.attendance_category===g.name).map(x=>x.attendance_slot_index||0),...runs.filter(r=>r.attendance_category===g.name).map(r=>r.attendance_slot_index||0),...extraTrips.filter(x=>x.status==='active'&&x.attendance_category===g.name).map(x=>x.attendance_slot_index||0))]));
- const list=()=>attendanceGroups.map(g=>{
-  const value=draft[g.name];
-  const minimum=Math.max(1,usedCounts[g.name]);
-  return `<div class="attendance-slot-item" data-slot-group="${esc(g.name)}"><div class="attendance-slot-copy"><strong>${esc(g.name)}</strong><span>${esc(g.prefix)}1 – ${esc(g.prefix)}${value}</span></div><div class="attendance-slot-steps"><button type="button" data-slot-step="-1" aria-label="減少${esc(g.name)}趟數" ${value<=minimum?'disabled':''}>−</button><output aria-label="${esc(g.name)}趟數">${value}</output><button type="button" class="increase" data-slot-step="1" aria-label="增加${esc(g.name)}趟數" ${value>=MAX_ATTENDANCE_COLUMNS?'disabled':''}>＋</button></div></div>`;
- }).join('');
- modal('調整每日趟數',`<p class="attendance-slot-description">調整各配送類別的欄位數量。新增趟次會一起增加「路線＋車號」兩欄。</p><div id="attendance-slot-list">${list()}</div><p class="attendance-slot-footnote">每一天可有不同趟數；有資料的最後一趟無法直接移除。</p>`,async()=>{
-  if(boardDate!==date)throw Error('日期已變更，請重新開啟調整視窗。');
-  if(closeout?.closed_at)throw Error('此日期已結案。');
-  // Re-check the live server-side state atomically, including across operators.
-  const {error}=await db.rpc('dashboard_set_attendance_slot_counts',{p_service_date:date,p_counts:draft});
-  if(error)throw error;
-  await fetchBoard();notify('出勤欄位數已儲存');
- });
- $('#modal-save').textContent='完成';
- const container=$('#attendance-slot-list');
- container.addEventListener('click',e=>{
-  const btn=e.target.closest('button[data-slot-step]');if(!btn)return;
-  const group=btn.closest('[data-slot-group]')?.dataset.slotGroup;
-  const delta=Number(btn.dataset.slotStep);const next=draft[group]+delta;
-  if(!Object.hasOwn(draft,group)||next<Math.max(1,usedCounts[group])||next>MAX_ATTENDANCE_COLUMNS)return;
-  draft[group]=next;container.innerHTML=list();
- });
+ if(finance()&&slotReady)AttendanceBoardSettings1469.open(boardDate);
 }
 
 /* Supervisor editor. Open completed runs may still be corrected directly. */
@@ -293,7 +286,7 @@ function editAttendanceCell145(driverId,category,slot,run=null,extra=null,standb
    .map(x=>option(x.id,x.plate_number,currentVehicle)).join('');
  const canCancelRun=!!(run&&run.status==='assigned');
  const canVoid=!!(extra&&extra.status==='active');
- const slotLabel=category&&slot?` · ${category}${slot}`:'';
+ const slotLabel=category&&slot?` · ${groupLabel1469(category)}${slot}`:'';
  const explanation=duty?'修改此司機當天的勤務；每筆結案紀錄各計一次勤務費。':standby?'修改此司機當天的值班備註；結案後納入月度報表。':run
    ?'修改此司機當天的路線、車號與備註；不會影響其他日期或單日範本。'
    :extra?'修改此司機當天的趟次；不會影響其他日期或單日範本。'
@@ -425,7 +418,7 @@ function scheduleEditor(run=null){
 
  const selectedGroup=run?.attendance_category||'';
  const initialDate=boardDate;const expectedRevision=Number(run?.dashboard_schedule_revision||1);
- const groupSelect=slotReady?`<label for="plan-category">出勤欄位類別（與溫層不同）</label><select class="field" id="plan-category">${option('','請選擇',selectedGroup)}${attendanceGroups.map(g=>option(g.name,g.name,selectedGroup)).join('')}</select><label for="plan-slot">出勤欄位序號</label><select class="field" id="plan-slot"><option value="">請先選擇類別</option></select><p class="note">無法從路線溫層推斷類別；既有趟次可在此明確指定所屬欄位。</p>`:'';
+ const groupSelect=slotReady?`<label for="plan-category">出勤欄位類別（與溫層不同）</label><select class="field" id="plan-category">${option('','請選擇',selectedGroup)}${attendanceGroups.map(g=>option(g.name,g.label,selectedGroup)).join('')}</select><label for="plan-slot">出勤欄位序號</label><select class="field" id="plan-slot"><option value="">請先選擇類別</option></select><p class="note">無法從路線溫層推斷類別；既有趟次可在此明確指定所屬欄位。</p>`:'';
 
  modal(run?'修改預排趟次':'新增配送趟次',`<p class="note">${esc(boardDate)} · 溫層與預計時間由路線主檔帶入；重疊派車由資料庫檢查。</p>${routeSelect}${driverSelect}${vehicleSelect}<p class="note" id="plan-rental-hint" role="status"></p>${groupSelect}${field('調度備註','plan-notes',run?.dispatcher_notes||'')}`,async()=>{
   if(boardDate!==initialDate)throw Error('日期已變更，請重新開啟編輯視窗。');
@@ -435,7 +428,7 @@ function scheduleEditor(run=null){
   const payload={service_date:boardDate,route_id:Number(route.id),driver_id:chosen('plan-driver'),vehicle_id:Number(chosen('plan-vehicle')),dispatcher_notes:chosen('plan-notes').trim()||null};
   if(slotReady){
    const category=chosen('plan-category'),slot=Number(chosen('plan-slot'));
-   if(!attendanceGroups.some(g=>g.name===category)||!Number.isInteger(slot)||slot<1||slot>slotCounts[category])throw Error('請指定有效的出勤類別與欄位序號。如需新增欄位，請先使用「調整趟數」。');
+   if(!attendanceGroups.some(g=>g.name===category)||!Number.isInteger(slot)||slot<1||slot>slotCounts[category])throw Error('請指定有效的出勤類別與欄位序號。如需增加欄位，請 Brian 在「表格設定」調整當日欄數。');
    if(runs.some(x=>x.id!==run?.id&&x.driver_id===payload.driver_id&&x.attendance_category===category&&x.attendance_slot_index===slot))throw Error('此司機的同類別欄位已排入其他趟次，請選擇另一個序號。');
    if(extraTrips.some(x=>x.status==='active'&&x.driver_id===payload.driver_id&&x.attendance_category===category&&x.attendance_slot_index===slot))throw Error('此欄位已有臨時實際趟次，請先處理該紀錄。');
    payload.attendance_category=category;payload.attendance_slot_index=slot;

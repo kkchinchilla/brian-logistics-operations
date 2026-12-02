@@ -4,7 +4,7 @@ import re
 root=Path(__file__).resolve().parents[2]
 out=root/'examples'/'offline-1.4.15'
 out.mkdir(parents=True,exist_ok=True)
-fixtures=['mock_supabase_143.js','mock_increment_146.js','mock_increment_147.js','mock_increment_148.js','mock_increment_1491.js','mock_increment_1410.js','mock_increment_1411.js','mock_increment_14111.js','mock_increment_1415.js']
+fixtures=['mock_supabase_143.js','mock_increment_146.js','mock_increment_147.js','mock_increment_148.js','mock_increment_1491.js','mock_increment_1410.js','mock_increment_1411.js','mock_increment_14111.js','mock_increment_1415.js','mock_increment_1469.js']
 fixture='\n'.join((root/'tests'/f).read_text() for f in fixtures)
 def inline_script(match):
  src=match[1].split('?')[0]
