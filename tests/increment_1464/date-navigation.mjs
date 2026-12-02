@@ -32,18 +32,21 @@ async function setup(actor='driver-one',monthly=false){
 for(const role of ['driver-one','supervisor','owner']){
  const e=await setup(role),id=role==='driver-one'?'driver':'management',prev=e.doc.querySelector('.compact-date-arrow:first-child'),next=e.doc.querySelector('.compact-date-arrow:last-child');
  ok(`${id}: native input survives with label`,e.input.type==='date'&&e.input.getAttribute('aria-label')==='出勤日期');
- ok(`${id}: numeric date matches the reference`,e.doc.querySelector('.compact-date-label').textContent==='10/30/2026');
+ ok(`${id}: numeric date includes the Chinese weekday`,e.doc.querySelector('.compact-date-label').textContent==='10/30/2026 五');
  ok(`${id}: only previous, picker and next remain`,e.input.closest('.compact-date-navigation').children.length===3&&!e.doc.querySelector('.compact-date-context,.compact-date-status,#driver-today'));
  await e.change('2028-02-28');next.click();await tick();
- ok(`${id}: leap day stays consistent with loaded date`,e.input.value==='2028-02-29'&&e.doc.querySelector('.compact-date-label').textContent==='02/29/2028'&&e.f.state.calls.some(c=>c.args?.p_date==='2028-02-29'));
+ ok(`${id}: leap day stays consistent with loaded date`,e.input.value==='2028-02-29'&&e.doc.querySelector('.compact-date-label').textContent==='02/29/2028 二'&&e.f.state.calls.some(c=>c.args?.p_date==='2028-02-29'));
  next.click();await tick();ok(`${id}: day crosses month end`,e.input.value==='2028-03-01');prev.click();await tick();ok(`${id}: previous returns to leap day`,e.input.value==='2028-02-29');
- await e.change('2026-12-31');next.click();await tick();ok(`${id}: year boundary updates numeric date`,e.input.value==='2027-01-01'&&e.doc.querySelector('.compact-date-label').textContent==='01/01/2027');
+ await e.change('2026-12-31');next.click();await tick();ok(`${id}: year boundary updates date and weekday`,e.input.value==='2027-01-01'&&e.doc.querySelector('.compact-date-label').textContent==='01/01/2027 五');
  const calls=e.f.state.calls.length;await e.change('');ok(`${id}: clearing selection restores it without a query`,e.input.value==='2027-01-01'&&e.f.state.calls.length===calls);
- await e.change('2026-10-30');ok(`${id}: native picker returns to today`,e.doc.querySelector('.compact-date-label').textContent==='10/30/2026');
+ for(const [value,label] of [['2026-11-30','11/30/2026 一'],['2026-12-01','12/01/2026 二'],['2026-12-02','12/02/2026 三'],['2026-12-03','12/03/2026 四'],['2026-12-04','12/04/2026 五'],['2026-12-05','12/05/2026 六'],['2026-12-06','12/06/2026 日']]){
+  await e.change(value);ok(`${id}: ${label}`,e.doc.querySelector('.compact-date-label').textContent===label);
+ }
+ await e.change('2026-10-30');ok(`${id}: native picker returns to today`,e.doc.querySelector('.compact-date-label').textContent==='10/30/2026 五');
  if(role==='driver-one')ok('driver controls stay read-only',!e.doc.querySelector('#new-run,#close,#template-open')&&!e.doc.querySelector('#driver-content button,input:not(.compact-date-native)'));
  else{
   vm.runInContext("boardDate='2026-11-03';document.querySelector('#service-date').value=boardDate;",e.ctx);await e.ctx.fetchBoard();
-  ok(`${id}: programmatic template date updates label`,e.doc.querySelector('.compact-date-label').textContent==='11/03/2026');
+  ok(`${id}: programmatic template date updates label`,e.doc.querySelector('.compact-date-label').textContent==='11/03/2026 二');
  }
  ok(`${id}: refresh does not duplicate controls`,e.doc.querySelectorAll('.compact-date-arrow').length===2&&e.doc.querySelectorAll('.compact-date-native').length===1);
  e.dom.window.close();

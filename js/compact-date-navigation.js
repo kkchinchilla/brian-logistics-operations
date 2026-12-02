@@ -64,7 +64,8 @@
   const date=parse(input.value,state.monthly);if(!date)return;
   state.lastValid=input.value;
   const [year,month,day]=input.value.split('-');
-  const parts=[state.monthly?`${month}/`:`${month}/${day}/`,year];
+  // The selected value is a calendar date; UTC avoids shifting its weekday with device timezone.
+  const parts=[state.monthly?`${month}/`:`${month}/${day}/`,state.monthly?year:`${year} ${'日一二三四五六'[date.getUTCDay()]}`];
   state.trigger.querySelector('.compact-date-label').replaceChildren(...parts.map(part=>{
    const span=document.createElement('span');span.textContent=part;return span;
   }));
