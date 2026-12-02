@@ -24,7 +24,7 @@ try{
  await scalar('select dashboard_close_attendance_through($1,$2)',[closedDay,'isolated fixture']);
  await pg.query("INSERT INTO daily_attendance_slot_counts(service_date,category,slot_count) VALUES($1,'OC',5)",[day]);
  const business=await scalar("select jsonb_agg(to_jsonb(r) order by id) from runs r");
- await pg.exec('RESET ROLE;');await pg.exec(migration('1469'));
+ await pg.exec('RESET ROLE;');await pg.exec(migration('1469'));await pg.exec(migration('1470'));
  await actor(1);
  assert.deepEqual(await scalar('select jsonb_agg(to_jsonb(r) order by id) from runs r'),business);ok('migration leaves operational rows unchanged');
  let s=await settings();assert.deepEqual(s.catalog.map(x=>x.key),['日配','OC','鮮二','冷凍','低鮮']);ok('five existing groups seeded in accepted order');

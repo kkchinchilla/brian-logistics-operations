@@ -35,7 +35,7 @@ jobs:
       - run: npm run test:demo
       - uses: actions/upload-artifact@v4
         with:
-          name: app-1.4.69
+          name: app-1.4.70
           path: dist/
       - name: Upload GitHub Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -56,13 +56,46 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dashboard-layout-1.4.69
+          name: dashboard-layout-1.4.70
           path: |
             tests/increment_1464/_screenshots/
             tests/increment_1469/_screenshots/
+  database-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: synthetic-ci-only
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the pinned safeupdate guard in the disposable database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          git clone https://github.com/eradman/pg-safeupdate.git /tmp/pg-safeupdate
+          git -C /tmp/pg-safeupdate checkout 37dbc9c4acf5e2504adf2b218e9c6b41751022f3
+          docker exec "$POSTGRES_CONTAINER" sh -c 'apt-get update -qq && apt-get install -y -qq build-essential postgresql-server-dev-17'
+          docker cp /tmp/pg-safeupdate "$POSTGRES_CONTAINER":/tmp/pg-safeupdate
+          docker exec "$POSTGRES_CONTAINER" make -C /tmp/pg-safeupdate PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config install
+      - name: Reproduce the original failure and verify the corrected save
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          node tests/increment_1470/native-safeupdate.mjs > /tmp/attendance-safeupdate.sql
+          docker exec -i "$POSTGRES_CONTAINER" psql -q -U postgres -v ON_ERROR_STOP=1 < /tmp/attendance-safeupdate.sql
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [verify, layout]
+    needs: [verify, layout, database-safety]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
