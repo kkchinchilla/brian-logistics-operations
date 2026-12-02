@@ -1,0 +1,54 @@
+/* Scoped to fleet controls; shared dashboards retain their existing styles. */
+body[data-dashboard="vehicles"] .vehicle-actions1471{white-space:nowrap}
+body[data-dashboard="vehicles"] .vehicle-more1471{font-size:23px;line-height:1;min-width:42px;min-height:42px;padding:5px 9px}
+body[data-dashboard="vehicles"] .vehicle-mobile-more1471{display:none}
+#vehicle-menu1471{position:fixed;z-index:100;width:210px;border:1px solid #535861;border-radius:12px;background:#2c3036;box-shadow:0 12px 28px #0007;padding:8px}
+.vehicle-menu-context1471{padding:7px 9px;color:#bfc3ca;font-size:14px;overflow-wrap:anywhere}
+.vehicle-delete-item1471{width:100%;border:0;background:transparent;color:#ffb2a9;border-radius:7px;padding:12px 9px;text-align:left;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.vehicle-delete-item1471:hover,.vehicle-delete-item1471:focus-visible{background:#483334}
+#vehicle-menu1471 small{display:block;color:#b8bdc5;padding:8px 9px;font-size:12px}
+#vehicle-delete1471{box-sizing:border-box;color:#eef0f4;background:#24272c;border:1px solid #4b5058;border-radius:18px;width:min(560px,calc(100% - 32px));max-height:90dvh;margin:auto;padding:0;overflow:hidden;font:inherit}
+#vehicle-delete1471[open]{display:flex;flex-direction:column}
+#vehicle-delete1471::backdrop{background:#000a}
+#vehicle-delete1471 header{display:flex;align-items:center;justify-content:space-between;padding:22px 24px 14px;gap:16px}
+#vehicle-delete1471 h2{font-size:23px;margin:0;line-height:1.45}
+#vehicle-delete-x1471{min-width:38px;min-height:38px;padding:0;font-size:25px;flex:none}
+#vehicle-delete-body1471{padding:0 24px 20px;overflow:auto;overscroll-behavior:contain;min-height:0;line-height:1.7}
+#vehicle-delete1471 footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:18px 24px;border-top:1px solid #464b53;flex:none}
+#vehicle-delete1471 .btn{font-size:14px;min-height:44px}
+#vehicle-delete-error1471{flex:none;font-size:14px;color:#ffd368;margin:0;padding:0 24px;line-height:1.6;overflow-wrap:anywhere}
+#vehicle-delete-error1471:not(:empty){padding:10px 24px}
+.vehicle-identity1471{border:1px solid #444952;background:#202328;border-radius:12px;padding:15px 18px;display:flex;flex-direction:column;margin:6px 0 18px;overflow-wrap:anywhere}
+.vehicle-identity1471 strong{font-size:27px;letter-spacing:.025em}
+.vehicle-identity1471 span,.vehicle-help1471{font-size:14px;line-height:1.7;color:#b9bfc7}
+.vehicle-impact1471{border:1px solid #494e56;border-radius:11px;padding:4px 14px}
+.vehicle-impact1471>div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;font-size:14px}
+.vehicle-impact1471>div+div{border-top:1px solid #41464e}
+.vehicle-impact1471 strong{white-space:nowrap}
+.vehicle-retain1471{border-left:2px solid #ffcd32;padding-left:13px;color:#cbd0d8;font-size:14px}
+.btn.vehicle-destructive1471{background:#c6433c;color:#fff;border-color:#e66d65}
+.btn.vehicle-destructive1471:hover{background:#df4a42}
+.btn.vehicle-danger-text1471{color:#ffb2a9;background:#392e33;border-color:#775050;white-space:nowrap}
+.vehicle-delete-section1471{margin-top:26px;border-top:1px solid #55505a;padding-top:18px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.vehicle-delete-section1471 strong{font-size:15px}.vehicle-delete-section1471 p{font-size:13px;color:#b9bfc7;line-height:1.7}
+.vehicle-dependencies1471 section{border:1px solid #4c5059;border-radius:11px;padding:14px;margin:12px 0}
+.vehicle-dependencies1471 h3{display:flex;justify-content:space-between;gap:12px;margin:0;font-size:16px}
+.vehicle-dependencies1471 h3 span{color:#ffd368;font-size:14px;white-space:nowrap}
+.vehicle-dependencies1471 ul{list-style:none;padding:0;margin:8px 0 0}
+.vehicle-dependencies1471 li{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #41464e;padding:12px 0;font-size:14px}
+.vehicle-dependencies1471 li>span{overflow-wrap:anywhere;min-width:0}
+.vehicle-dependencies1471 li small{display:block;color:#b9bfc7}
+.vehicle-dependencies1471 a.btn{flex:none;text-decoration:none;display:inline-flex;align-items:center}
+#vehicle-delete1471 [hidden]{display:none!important}
+#vehicle-delete1471 :focus-visible,#vehicle-menu1471 :focus-visible{outline:2px solid #ffcd32;outline-offset:3px}
+@media(max-width:800px){
+ body[data-dashboard="vehicles"] .vehicle-actions1471>.vehicle-more1471{display:none}
+ body[data-dashboard="vehicles"] .vehicle-mobile-more1471{display:inline-flex;align-items:center;justify-content:center;min-width:36px;margin-left:8px}
+ body[data-dashboard="vehicles"] #fleet-table[data-fleet-view="vehicles"] .gridtable .sticky{min-width:180px}
+ #vehicle-delete1471{width:100%;max-height:92dvh;margin:auto 0 0;border-radius:20px 20px 0 0}
+ #vehicle-delete1471 header{padding:20px 18px 14px}
+ #vehicle-delete-body1471{padding:0 18px 18px}
+ #vehicle-delete1471 footer{padding:16px 18px max(20px,env(safe-area-inset-bottom));gap:8px}
+ #vehicle-delete1471 footer .btn{flex:1;white-space:nowrap}
+ .vehicle-dependencies1471 section{padding:12px}.vehicle-dependencies1471 li{gap:8px}
+}

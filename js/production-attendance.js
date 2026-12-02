@@ -25,6 +25,9 @@ async function readAttendanceLayout1469(date){
 
 async function loadPage(){
 if(!supervisor())return DriverAttendance1421.init();
+const linked=typeof location==='undefined'?null:new URLSearchParams(location.search);
+const linkedDate=linked?.get('date');
+if(/^\d{4}-\d{2}-\d{2}$/.test(linkedDate||'')&&Number.isFinite(Date.parse(linkedDate))&&new Date(linkedDate).toISOString().slice(0,10)===linkedDate)boardDate=linkedDate;
 [drivers,vehicles,routes,ownerBindings]=await Promise.all([
  allPagedRows('profiles','id,display_name,role,active',q=>q.eq('role','driver')),
  allPagedRows('vehicles','id,plate_number,active'),
@@ -38,7 +41,9 @@ $('#previous').onclick=()=>shift(-1);$('#following').onclick=()=>shift(1);
 $('#filter').oninput=paintBoard;$('#close').onclick=closeOrReopen;$('#new-run').onclick=()=>scheduleEditor();$('#adjust-slots').onclick=openSlotEditor;
 
 initSchedule143();
+if(linked?.get('q'))$('#filter').value=linked.get('q').slice(0,200);
 await fetchBoard();
+if(linked?.get('template_driver'))await safePlan143(()=>openPlan143(linked.get('template_driver')));
 }
 
 async function refreshBoard143(){try{await fetchBoard();}catch(e){notify('出勤資料重新載入失敗，請重新整理：'+(e.message||String(e)));}}

@@ -1,6 +1,6 @@
 # 貨易通
 
-Current web release: **Increment 1.4.70 — fix attendance table-settings save** (2026-12-02). See the [increment record](docs/INCREMENT_1_4_70.md). Android packaging remains at the existing testing release; this increment deploys the web system.
+Current web release: **Increment 1.4.71 — Brian-only vehicle deletion** (2026-12-02). See the [increment record](docs/INCREMENT_1_4_71.md). Android packaging remains at the existing testing release; this increment deploys the web system.
 
 Traditional Chinese logistics dispatch, daily attendance, route and vehicle management, and monthly payroll reconciliation. Vanilla HTML/CSS/JavaScript with Supabase Auth, PostgreSQL, RPCs and row-level security.
 

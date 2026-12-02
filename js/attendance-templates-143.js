@@ -96,11 +96,11 @@ function setBusy143(busy){
   else if(Object.hasOwn(el.dataset,'disabledBefore143')){el.disabled=el.dataset.disabledBefore143==='true';delete el.dataset.disabledBefore143;}
  });
 }
-async function openPlan143(){
+async function openPlan143(requestedDriver=null){
  if(!supervisor()||!scheduleReady)return;
- const available=drivers.filter(x=>x.active);if(!available.length){notify('請先建立啟用中的司機帳號');return;}
+ const available=drivers.filter(x=>x.active||x.id===requestedDriver);if(!available.length){notify('請先建立啟用中的司機帳號');return;}
  globalThis.DashboardTabs?.reset('plan-panel');
- plan143.open=true;plan143.focus=document.activeElement;plan143.driver=available[0].id;plan143.tab='template';plan143.month=boardDate.slice(0,7);plan143.overwrite=false;
+ plan143.open=true;plan143.focus=document.activeElement;plan143.driver=available.find(x=>x.id===requestedDriver)?.id||available[0].id;plan143.tab='template';plan143.month=boardDate.slice(0,7);plan143.overwrite=false;
  plan143.selected=new Set();plan143.calendar={};plan143.error='';plan143.pending=null;plan143.overwrite=false;
  plan143.overflow=document.body.style.overflow;document.body.style.overflow='hidden';
  document.querySelector('.app-shell').inert=true;document.querySelector('.mobilebar').inert=true;

@@ -1,10 +1,11 @@
 let vehicles=[],drivers=[],bindings=[],fleetTab="vehicles";
 async function loadPage(){if(!supervisor()){$('#page').innerHTML='<p class="empty">車輛綁定由主管管理。</p>';return}$('#head-actions').insertAdjacentHTML('afterbegin','<button class="btn primary" id="header-new-vehicle">＋ 新增車輛</button>');await reloadVehicles()}
-async function reloadVehicles(){[vehicles,drivers,bindings]=await Promise.all([rows('vehicles','id,plate_number,label,active'),rows('profiles','id,display_name,role,active',q=>q.eq('role','driver')),rows('vehicle_owner_bindings','id,driver_id,vehicle_id,effective_from,effective_to,note')]);renderVehicles()}
+async function reloadVehicles(){[vehicles,drivers,bindings]=await Promise.all([typeof VehicleDeletion1471==='undefined'?rows('vehicles','id,plate_number,label,active'):VehicleDeletion1471.readVehicles(),rows('profiles','id,display_name,role,active',q=>q.eq('role','driver')),rows('vehicle_owner_bindings','id,driver_id,vehicle_id,effective_from,effective_to,note')]);renderVehicles()}
 const dName=id=>drivers.find(x=>x.id===id)?.display_name||'未綁定';
 const vehicleName=id=>vehicles.find(x=>String(x.id)===String(id))?.plate_number||'—';
 function selectFleetTab(next){globalThis.DashboardTabs?.record('dashboard',fleetTab,next,selectFleetTab);fleetTab=next;renderVehicles();return true}
 function renderVehicles(){
+ const search=$('#filter')?.value||'';
  const active=bindings.filter(b=>b.effective_from<=today()&&(!b.effective_to||b.effective_to>=today()));
  const boundVehicleIds=new Set(active.map(b=>String(b.vehicle_id)));
  const ownDrivers=new Set(active.map(b=>b.driver_id));
@@ -13,7 +14,7 @@ function renderVehicles(){
  $('#fleet-tab-vehicles').onclick=()=>selectFleetTab('vehicles');
  $('#fleet-tab-drivers').onclick=()=>selectFleetTab('drivers');
  $('#header-new-vehicle').onclick=()=>vehicleEditor();$('#new-binding').onclick=()=>bindingEditor();$('#edit-driver').onclick=()=>driverEditor();
- $('#filter').oninput=renderFleetTable;renderFleetTable();
+ $('#filter').value=search;$('#filter').oninput=renderFleetTable;renderFleetTable();
 }
 function renderFleetTable(){
  const term=($('#filter')?.value||'').toLocaleLowerCase();
@@ -27,18 +28,20 @@ function renderFleetTable(){
   $('#fleet-table').innerHTML=wrapTable(['司機姓名','綁定車號','車輛數'],body);
   return;
  }
- const list=vehicles.filter(v=>[v.plate_number,v.label,...bindings.filter(b=>String(b.vehicle_id)===String(v.id)).map(b=>dName(b.driver_id))].join(' ').toLocaleLowerCase().includes(term));
+ const list=vehicles.filter(v=>!v.deleted_at&&[v.plate_number,v.label,...bindings.filter(b=>String(b.vehicle_id)===String(v.id)).map(b=>dName(b.driver_id))].join(' ').toLocaleLowerCase().includes(term));
  const body=list.map(v=>{
   const match=bindings.filter(b=>String(b.vehicle_id)===String(v.id)).sort((a,b)=>b.effective_from.localeCompare(a.effective_from));
   const cur=match.filter(b=>b.effective_from<=today()&&(!b.effective_to||b.effective_to>=today()));
-  return `<tr><td class="sticky"><button class="rowlink" data-v="${v.id}">${esc(v.plate_number)}</button></td><td>${esc(v.label||'')}</td><td>${esc(cur.map(b=>dName(b.driver_id)).join('、'))}</td><td>${esc(cur.map(b=>b.effective_from).join('、'))}</td><td>${esc(cur.map(b=>b.effective_to||'持續有效').join('、'))}</td><td><span class="status-pill ${v.active?'ok':'off'}">${v.active?'使用中':'停用'}</span></td><td><button class="btn" data-b="${v.id}">管理綁定</button></td></tr>`;
+  const more=typeof VehicleDeletion1471==='undefined'?'':VehicleDeletion1471.moreButton(v);
+  return `<tr><td class="sticky"><button class="rowlink" data-v="${v.id}">${esc(v.plate_number)}</button>${more.replace('vehicle-more1471','vehicle-more1471 vehicle-mobile-more1471')}</td><td>${esc(v.label||'')}</td><td>${esc(cur.map(b=>dName(b.driver_id)).join('、'))}</td><td>${esc(cur.map(b=>b.effective_from).join('、'))}</td><td>${esc(cur.map(b=>b.effective_to||'持續有效').join('、'))}</td><td><span class="status-pill ${v.active?'ok':'off'}">${v.active?'使用中':'停用'}</span></td><td class="vehicle-actions1471"><button class="btn" data-v="${v.id}">編輯</button> <button class="btn" data-b="${v.id}">管理綁定</button> ${more}</td></tr>`;
  }).join('');
  $('#fleet-table').innerHTML=wrapTable(['車號','名稱','綁定司機','生效日期','到期日期','狀態','操作'],body);
  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>vehicleEditor(vehicles.find(v=>v.id==b.dataset.v)));
  document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>bindingHistory(Number(b.dataset.b)));
+ if(typeof VehicleDeletion1471!=='undefined')VehicleDeletion1471.bindMenus();
 }
 
-function vehicleEditor(v){modal(v?'編輯車輛':'新增車輛',field('車號','plate',v?.plate_number||'')+field('名稱／備註','vlabel',v?.label||'')+`<label>狀態</label><select class="field" id="vactive">${option('true','使用中',String(v?.active??true))}${option('false','停用',String(v?.active??true))}</select>`,async()=>{const plate=chosen('plate').trim();if(!plate)throw Error('請填寫車號');await save('vehicles',{plate_number:plate,label:chosen('vlabel'),active:chosen('vactive')==='true'},v?{id:v.id}:null);await reloadVehicles()})}
+function vehicleEditor(v){modal(v?'編輯車輛':'新增車輛',field('車號','plate',v?.plate_number||'')+field('名稱／備註','vlabel',v?.label||'')+`<label>狀態</label><select class="field" id="vactive">${option('true','使用中',String(v?.active??true))}${option('false','停用',String(v?.active??true))}</select>`,async()=>{const plate=chosen('plate').trim();if(!plate)throw Error('請填寫車號');await save('vehicles',{plate_number:plate,label:chosen('vlabel'),active:chosen('vactive')==='true'},v?{id:v.id}:null);await reloadVehicles()});if(v&&typeof VehicleDeletion1471!=='undefined')VehicleDeletion1471.addEditorAction(v)}
 // Open existing binding history instead of silently creating a duplicate period.
 function bindingHistory(vehicleId){
  const v=vehicles.find(x=>String(x.id)===String(vehicleId));if(!v)return;
