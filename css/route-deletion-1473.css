@@ -1,0 +1,33 @@
+/* Scoped explicitly: the route dashboard uses its own template/reset. */
+#route-delete-actions1473{border-top:1px solid #4b5058;margin-top:24px;padding-top:16px}
+#route-delete-actions1473 p{font-size:13px;color:#b9bfc7;line-height:1.6}
+#route-delete-actions1473[hidden],#route-delete1473 [hidden]{display:none!important}
+#delete-route1473{background:#392e33;border:1px solid #775050;border-radius:9px;color:#ffb2a9;font:inherit;font-size:14px;min-height:44px;padding:10px 16px;cursor:pointer}
+#route-delete1473{box-sizing:border-box;color:#eef0f4;background:#24272c;border:1px solid #4b5058;border-radius:18px;width:min(560px,calc(100% - 32px));max-height:90dvh;margin:auto;padding:0;overflow:hidden;font:inherit}
+#route-delete1473[open]{display:flex;flex-direction:column}
+#route-delete1473::backdrop{background:#000a}
+#route-delete1473 header{display:flex;align-items:center;justify-content:space-between;padding:22px 24px 14px;gap:16px}
+#route-delete1473 h2{font-size:23px;margin:0;line-height:1.45}
+#route-delete1473 button{box-sizing:border-box;font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:10px 16px;color:#eef0f4;background:#343840;border:1px solid #535861;border-radius:9px;cursor:pointer}
+#route-delete1473 button:disabled{opacity:.55;cursor:wait}
+#route-delete1473 #route-delete-x1473{min-width:44px;padding:0;font-size:25px;flex:none}
+#route-delete-body1473{padding:0 24px 20px;overflow:auto;overscroll-behavior:contain;min-height:0;line-height:1.7}
+#route-delete1473 footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:18px 24px;border-top:1px solid #464b53;flex:none}
+#route-delete-error1473{flex:none;font-size:14px;color:#ffd368;margin:0;padding:0 24px;line-height:1.6;overflow-wrap:anywhere}
+#route-delete-error1473:not(:empty){padding:10px 24px}
+.route-delete-identity1473{border:1px solid #444952;background:#202328;border-radius:12px;padding:15px 18px;display:flex;flex-direction:column;margin:6px 0 18px;overflow-wrap:anywhere}
+.route-delete-identity1473 strong{font-size:26px;line-height:1.5}.route-delete-identity1473 span{color:#ffcd32;font-size:14px}
+.route-delete-help1473{font-size:14px;line-height:1.7;color:#b9bfc7}
+.route-delete-impact1473{border:1px solid #494e56;border-radius:11px;padding:4px 14px}
+.route-delete-impact1473>div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;font-size:14px}
+.route-delete-impact1473>div+div{border-top:1px solid #41464e}.route-delete-impact1473 strong{white-space:nowrap}
+.route-delete-warning1473{border-left:2px solid #ffcd32;padding-left:13px;color:#cbd0d8;font-size:14px}
+#route-delete1473 .route-delete-danger1473{background:#c6433c;border-color:#e66d65;color:#fff}
+#route-delete1473 .route-delete-danger1473:hover{background:#df4a42}
+#route-delete1473 :focus-visible,#delete-route1473:focus-visible{outline:2px solid #ffcd32;outline-offset:3px}
+@media(max-width:800px){
+ #route-delete1473{width:100%;max-width:none;max-height:92dvh;margin:auto 0 0;border-radius:20px 20px 0 0}
+ #route-delete1473 header{padding:20px 18px 14px}#route-delete-body1473{padding:0 18px 18px}
+ #route-delete1473 footer{padding:16px 18px max(20px,env(safe-area-inset-bottom));gap:8px}
+ #route-delete1473 footer button{flex:1;white-space:nowrap}
+}

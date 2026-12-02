@@ -10,6 +10,11 @@ const rt=id=>regions.find(v=>v.id===Number(id))?.name||'未設定';
 const regionId=name=>regions.find(v=>v.name===name)?.id||null;
 const isEdit=(p)=>p&&p.role==='dispatcher'&&p.active;
 const finance=()=>typeof DashboardAccess146!=='undefined'&&DashboardAccess146.finance();
+const deletion=window.RouteDeletion1473?.({client,allowed:finance,onDeleted:async row=>{
+ const r=routes.find(x=>x.id===row.id);if(r){r.active=false;r.deleted_at=new Date().toISOString();}
+ render();notice(`${row.route_name} 已刪除，既有趟次與紀錄已保留。`);
+ try{await load()}catch(e){notice('路線已刪除；列表重新載入失敗，請重新整理。')}
+}});
 const money=v=>v==null?'待設定':'NT$ '+Number(v).toLocaleString('en-US',{maximumFractionDigits:2});
 const nameKey=v=>String(v??'').normalize('NFKC').trim().replace(/\s+/g,' ');
 const validName=v=>v.length>0&&v.length<=50;
@@ -23,7 +28,7 @@ async function load(){
   client.from('delivery_regions').select('id,name').order('name'),
   client.from('delivery_temperature_zones').select('name').order('name'),
   finance()?client.from('delivery_region_zone_rates').select('region_id,zone_name,delivery_fee').order('region_id'):Promise.resolve({data:[],error:null}),
-  client.from('routes').select('id,route_name,active,temperature_zone,delivery_region_id').order('route_name'),
+  deletion?deletion.readRoutes():client.from('routes').select('id,route_name,active,temperature_zone,delivery_region_id').order('route_name'),
   finance()?client.from('duty_assignment_rates').select('kind,amount,revision').order('kind'):Promise.resolve({data:[],error:null})
  ]);
  for(const res of [r,z,t,c,d])if(res.error)throw res.error;
@@ -43,14 +48,15 @@ function buildSelects(){
  fz.value=zones.includes(filterZone)?filterZone:'';
 }
 function render(){
+ const catalogRoutes=routes.filter(r=>!r.deleted_at);
  if(tab==='rates'&&!finance())tab='routes';
- const visible=routes.filter(r=>([r.name,r.region,r.zone].join(' ').toLocaleLowerCase().includes(search.toLocaleLowerCase()))&&(!filterRegion||filterRegion===r.region)&&(!filterZone||filterZone===r.zone));
- $('stat-routes').textContent=routes.filter(x=>x.active).length;
+ const visible=catalogRoutes.filter(r=>([r.name,r.region,r.zone].join(' ').toLocaleLowerCase().includes(search.toLocaleLowerCase()))&&(!filterRegion||filterRegion===r.region)&&(!filterZone||filterZone===r.zone));
+ $('stat-routes').textContent=catalogRoutes.filter(x=>x.active).length;
  $('stat-regions').textContent=regions.length;$('stat-zones').textContent=zones.length;
- const prices=routes.filter(x=>x.active).map(x=>rate(x.region,x.zone)).filter(x=>x!==null);
+ const prices=catalogRoutes.filter(x=>x.active).map(x=>rate(x.region,x.zone)).filter(x=>x!==null);
  $('stat-avg').textContent=prices.length?money(prices.reduce((a,b)=>a+Number(b),0)/prices.length):'—';
  $('routes-body').innerHTML=visible.map(r=>`<tr tabindex="0" role="button" data-id="${r.id}" aria-label="編輯 ${esc(r.name)}"><td>${esc(r.name)}${r.active?'':'<span class="route-code">已停用</span>'}</td><td><span class="region">${esc(r.region)}</span></td><td><span class="zone">${esc(r.zone||'未設定')}</span></td>${finance()?`<td class="cost">${money(rate(r.region,r.zone))}</td>`:''}<td class="row-arrow">›</td></tr>`).join('')||`<tr><td colspan="${finance()?5:4}" style="text-align:center;height:105px;position:static">目前沒有符合條件的路線</td></tr>`;
- $('result-count').textContent=`顯示 ${visible.length} / ${routes.length} 條路線`;
+ $('result-count').textContent=`顯示 ${visible.length} / ${catalogRoutes.length} 條路線`;
  $('rates-head').innerHTML=finance()?`<tr><th>配送地區</th>${zones.map(z=>`<th>${esc(z)}</th>`).join('')}</tr>`:'';
  $('rates-body').innerHTML=finance()?regions.map(r=>`<tr><td>${esc(r.name)}</td>${zones.map(z=>`<td><button data-rate-region="${r.id}" data-rate-zone="${esc(z)}" type="button">${rate(r.name,z)===null?'＋ 設定費率':money(rate(r.name,z))}</button></td>`).join('')}</tr>`).join(''):'';
  $('duty-rates-body').innerHTML=finance()?Object.entries(dutyLabels).map(([kind,label])=>{const r=dutyRates.find(x=>x.kind===kind);return `<tr><td>${label}</td><td><button type="button" data-duty-rate="${kind}" aria-label="設定${label}費率">${r?money(r.amount):'＋ 設定費率'}</button></td></tr>`}).join(''):'';
@@ -65,12 +71,13 @@ function render(){
 }
 function openLayer(id){$('overlay').classList.add('open');$(id).classList.add('open');$(id).setAttribute('aria-hidden','false')}
 function dismiss(){editing=rateEditing=entityEditing=null;['drawer','rate-modal','entity-modal'].forEach(id=>{$(id).classList.remove('open');$(id).setAttribute('aria-hidden','true')});$('overlay').classList.remove('open')}
-function openRoute(id){const row=id===null?null:routes.find(r=>r.id===Number(id));if(id!==null&&!row)return;
+function openRoute(id){const row=id===null?null:routes.find(r=>r.id===Number(id)&&!r.deleted_at);if(id!==null&&!row)return;
  editing=row||'new';$('drawer-kicker').textContent=row?'編輯配送路線':'建立新路線';$('drawer-title').textContent=row?'編輯路線':'新增路線';
  $('f-name').value=row?row.route_name||row.name:'';
  $('f-region').value=row&&regions.some(r=>r.name===row.region)?row.region:'';
  $('f-zone').value=row&&zones.includes(row.zone)?row.zone:'';
  $('toggle-active').classList.toggle('hide',!row);$('toggle-active').textContent=row?.active?'停用此路線':'啟用此路線';
+ if($('route-delete-actions1473'))$('route-delete-actions1473').hidden=!row||!deletion?.canDelete();
  $('save-form').textContent=row?'儲存變更':'建立路線';$('form-error').textContent='';openLayer('drawer');
 }
 async function submitRoute(e){e.preventDefault();if(waiting)return;
@@ -156,6 +163,13 @@ function bind(){
  $('routes-body').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)openRoute(tr.dataset.id)};
  $('routes-body').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const tr=e.target.closest('tr[data-id]');if(tr){e.preventDefault();openRoute(tr.dataset.id)}}};
  $('toggle-active').onclick=toggleActive;
+ if($('delete-route1473'))$('delete-route1473').onclick=()=>{
+  if(waiting||!editing||editing==='new'||!deletion?.canDelete())return;
+  const row=editing;
+  const dirty=$('f-name').value!==row.route_name||$('f-region').value!==row.region||$('f-zone').value!==row.zone;
+  if(dirty&&!confirm('路線資料尚未儲存。放棄這些修改並檢查刪除？'))return;
+  dismiss();deletion.open(row,document.querySelector(`#routes-body tr[data-id="${row.id}"]`));
+ };
 
  document.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
 }

@@ -21,5 +21,5 @@ export function buildReviewer(out,pages){
   }
   fs.writeFileSync(path.join(review,page),html);
  }
- fs.writeFileSync(path.join(review,'js/config.js'),`// Public demonstration configuration. No passwords or administrative keys.\nconst REVIEW_ATTENDANCE_LAYOUT_COMPAT = true;\nconst REVIEW_VEHICLE_DELETION_COMPAT = true;\nconst SUPABASE_URL = ${JSON.stringify('https://'+PROJECT+'.supabase.co')};\nconst SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_VFhyCnpVRaLk2_pryTAIlQ_74gwx22F';\nconst { createClient } = supabase;\nconst db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{storageKey:${JSON.stringify('sb-'+PROJECT+'-auth-token')},detectSessionInUrl:false}});\n`);
+ fs.writeFileSync(path.join(review,'js/config.js'),`// Public demonstration configuration. No passwords or administrative keys.\nconst REVIEW_ATTENDANCE_LAYOUT_COMPAT = true;\nconst REVIEW_VEHICLE_DELETION_COMPAT = true;\nconst REVIEW_ROUTE_DELETION_COMPAT = true;\nconst SUPABASE_URL = ${JSON.stringify('https://'+PROJECT+'.supabase.co')};\nconst SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_VFhyCnpVRaLk2_pryTAIlQ_74gwx22F';\nconst { createClient } = supabase;\nconst db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{storageKey:${JSON.stringify('sb-'+PROJECT+'-auth-token')},detectSessionInUrl:false}});\n`);
 }

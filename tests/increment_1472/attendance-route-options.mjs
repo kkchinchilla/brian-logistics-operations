@@ -8,7 +8,7 @@ import {setup,migration,id} from '../increment_1471/setup.mjs';
 const pg=new PGlite(),root=new URL('../../',import.meta.url);let dom,checks=0;
 const ok=name=>{checks++;console.log('PASS:',name);};
 try{
- await pg.exec(setup());await pg.exec(migration('1471'));
+ await pg.exec(setup());await pg.exec(migration('1471'));await pg.exec(migration('1473'));
  await pg.exec(`SELECT set_config('request.jwt.claim.sub','${id(2)}',false);SET ROLE authenticated;
  INSERT INTO delivery_temperature_zones(name) VALUES('常溫');
  INSERT INTO delivery_regions(id,name) VALUES(1,'Synthetic region');
@@ -51,6 +51,13 @@ try{
  ok('actual form submission schedules an untimed route without invented hours');
  run(`scheduleEditor(${JSON.stringify(saved)})`);assert.equal(el('plan-route').value,'2');run('closeModal()');
  ok('editing an existing untimed trip retains its selected route');
+ await pg.exec(`RESET ROLE;SELECT set_config('request.jwt.claim.sub','${id(1)}',false);SET ROLE authenticated;SELECT dashboard_delete_route(2,0);`);
+ run(`routes.find(r=>r.id===2).active=false;scheduleEditor(${JSON.stringify(saved)})`);
+ assert.equal(el('plan-route').value,'2');assert.match(el('plan-route').selectedOptions[0].textContent,/僅保留此趟次/);run('closeModal();scheduleEditor()');
+ assert(![...el('plan-route').options].some(x=>x.value==='2'));run('closeModal()');
+ ok('a deleted route remains selected on its retained trip but is absent from new-trip choices');
+ // Continue the prior optional-time UI cases with their original read fixture.
+ run('routes.find(r=>r.id===2).active=true');
  run('routes=routes.filter(r=>r.id!==1);scheduleEditor()');assert(el('modal').classList.contains('open'));assert.equal(el('plan-route').options.length,2);run('closeModal()');
  ok('a catalog with only untimed eligible routes can still open Add trip');
  run("routes=routes.filter(r=>r.id!==2);scheduleEditor()");assert(!el('modal').classList.contains('open'));assert.match(el('message').textContent,/配送溫層/);assert.doesNotMatch(el('message').textContent,/時間/);

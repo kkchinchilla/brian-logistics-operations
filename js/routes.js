@@ -12,11 +12,12 @@
   function addCell(row,value){const td=row.insertCell();text(td,value);return td;}
   const hhmm=t=>String(t||'').slice(0,5)||'—';
   async function load(){
-    const {data,error}=await db.from('routes')
-      .select('id,route_name,temperature_zone,default_start_time,default_end_time,active')
-      .order('route_name');
+    const fields='id,route_name,temperature_zone,default_start_time,default_end_time,active';
+    let {data,error}=await db.from('routes').select(fields+',deleted_at').order('route_name');
+    if(error&&typeof REVIEW_ROUTE_DELETION_COMPAT!=='undefined'&&REVIEW_ROUTE_DELETION_COMPAT&&['42703','PGRST204'].includes(error.code))
+      ({data,error}=await db.from('routes').select(fields).order('route_name'));
     if(error)throw error;
-    rows=data||[];const body=$('routes-body');body.replaceChildren();
+    rows=(data||[]).filter(r=>!r.deleted_at);const body=$('routes-body');body.replaceChildren();
     const zones=[...new Set(rows.map(r=>r.temperature_zone).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-TW'));
     $('known-zones').replaceChildren();for(const zone of zones){const op=document.createElement('option');op.value=zone;$('known-zones').appendChild(op);}
     for(const route of rows){

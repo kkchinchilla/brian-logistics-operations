@@ -415,10 +415,10 @@ function scheduleEditor(run=null){
  const activeDrivers=drivers.filter(d=>d.active&&!onLeave143(d.id));
  const activeVehicles=vehicles.filter(v=>v.active);
  // Route times became optional in 1.4.18; new routes must remain selectable.
- const eligibleRoutes=routes.filter(r=>r.active&&String(r.temperature_zone||'').trim());
+ const eligibleRoutes=routes.filter(r=>(r.active||r.id===run?.route_id)&&String(r.temperature_zone||'').trim());
  if(!activeDrivers.length||!activeVehicles.length||!eligibleRoutes.length){notify('請先建立啟用中的司機、車輛，以及已設定配送溫層的路線。');return}
  const choice=(id,title,items,key,label,value)=>`<label for="${id}">${title}</label><select class="field" id="${id}">${option('','請選擇',value)}${items.map(x=>option(x[key],label(x),value)).join('')}</select>`;
- const routeSelect=choice('plan-route','配送路線',eligibleRoutes,'id',x=>`${x.route_name||'未設定路線名稱'} · ${x.temperature_zone||''}`,run?.route_id);
+ const routeSelect=choice('plan-route','配送路線',eligibleRoutes,'id',x=>`${x.route_name||'未設定路線名稱'} · ${x.temperature_zone||''}${x.active?'':'（僅保留此趟次）'}`,run?.route_id);
  const driverSelect=choice('plan-driver','司機',activeDrivers,'id',x=>x.display_name,run?.driver_id);
  const vehicleSelect=choice('plan-vehicle','車輛',activeVehicles,'id',x=>x.plate_number,run?.vehicle_id);
 

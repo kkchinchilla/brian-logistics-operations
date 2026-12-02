@@ -27,6 +27,7 @@
   if(restoring)return;
   // Category dialogs can overlay an unsaved route; close only the category first.
   const layers=[
+   ['route-delete1473','open','route-delete-close1473','route-delete-x1473'],
    ['vehicle-delete1471','open','vehicle-delete-close1471','vehicle-delete-x1471'],
    ['entity-modal','open','entity-cancel','entity-submit'],
    ['rate-modal','open','rate-cancel','save-form'],
