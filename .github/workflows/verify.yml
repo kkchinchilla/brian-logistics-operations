@@ -16,6 +16,7 @@ jobs:
       - run: npm test
       - run: npm run test:attendance-settings
       - run: npm run test:vehicle-deletion
+      - run: npm run test:attendance-route-options
       - run: node tests/increment_1431/database.mjs
       - run: node tests/increment_1434/monthly-back.mjs
       - run: node tests/increment_1435/report-export.mjs
@@ -36,7 +37,7 @@ jobs:
       - run: npm run test:demo
       - uses: actions/upload-artifact@v4
         with:
-          name: app-1.4.71
+          name: app-1.4.72
           path: dist/
       - name: Upload GitHub Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -57,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dashboard-layout-1.4.71
+          name: dashboard-layout-1.4.72
           path: |
             tests/increment_1464/_screenshots/
             tests/increment_1469/_screenshots/

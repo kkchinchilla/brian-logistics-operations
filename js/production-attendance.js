@@ -407,15 +407,16 @@ function editAttendanceCell145(driverId,category,slot,run=null,extra=null,standb
  };
 }
 // Only dispatchers may create or change planned assignments. Existing run triggers
-// derive the planned route snapshot/time and reject driver/vehicle overlaps.
+// derive route snapshots and check driver/vehicle overlaps for known time periods.
 function scheduleEditor(run=null){
  if(!supervisor()||!scheduleReady)return;
  if(run&&onLeave143(run.driver_id)){notify('此司機當日為休假，請先取消休假');return;}
  if(closeout?.closed_at){notify('此日期已結案；請先重新開啟才能調整預排。');return}
  const activeDrivers=drivers.filter(d=>d.active&&!onLeave143(d.id));
  const activeVehicles=vehicles.filter(v=>v.active);
- const eligibleRoutes=routes.filter(r=>r.active&&r.temperature_zone&&r.default_start_time&&r.default_end_time);
- if(!activeDrivers.length||!activeVehicles.length||!eligibleRoutes.length){notify('請先建立啟用中的司機、車輛，以及有固定溫層和起迄時間的路線。');return}
+ // Route times became optional in 1.4.18; new routes must remain selectable.
+ const eligibleRoutes=routes.filter(r=>r.active&&String(r.temperature_zone||'').trim());
+ if(!activeDrivers.length||!activeVehicles.length||!eligibleRoutes.length){notify('請先建立啟用中的司機、車輛，以及已設定配送溫層的路線。');return}
  const choice=(id,title,items,key,label,value)=>`<label for="${id}">${title}</label><select class="field" id="${id}">${option('','請選擇',value)}${items.map(x=>option(x[key],label(x),value)).join('')}</select>`;
  const routeSelect=choice('plan-route','配送路線',eligibleRoutes,'id',x=>`${x.route_name||'未設定路線名稱'} · ${x.temperature_zone||''}`,run?.route_id);
  const driverSelect=choice('plan-driver','司機',activeDrivers,'id',x=>x.display_name,run?.driver_id);
@@ -425,7 +426,7 @@ function scheduleEditor(run=null){
  const initialDate=boardDate;const expectedRevision=Number(run?.dashboard_schedule_revision||1);
  const groupSelect=slotReady?`<label for="plan-category">出勤欄位類別（與溫層不同）</label><select class="field" id="plan-category">${option('','請選擇',selectedGroup)}${attendanceGroups.map(g=>option(g.name,g.label,selectedGroup)).join('')}</select><label for="plan-slot">出勤欄位序號</label><select class="field" id="plan-slot"><option value="">請先選擇類別</option></select><p class="note">無法從路線溫層推斷類別；既有趟次可在此明確指定所屬欄位。</p>`:'';
 
- modal(run?'修改預排趟次':'新增配送趟次',`<p class="note">${esc(boardDate)} · 溫層與預計時間由路線主檔帶入；重疊派車由資料庫檢查。</p>${routeSelect}${driverSelect}${vehicleSelect}<p class="note" id="plan-rental-hint" role="status"></p>${groupSelect}${field('調度備註','plan-notes',run?.dispatcher_notes||'')}`,async()=>{
+ modal(run?'修改預排趟次':'新增配送趟次',`<p class="note">${esc(boardDate)} · 配送溫層由路線設定帶入。</p>${routeSelect}${driverSelect}${vehicleSelect}<p class="note" id="plan-rental-hint" role="status"></p>${groupSelect}${field('調度備註','plan-notes',run?.dispatcher_notes||'')}`,async()=>{
   if(boardDate!==initialDate)throw Error('日期已變更，請重新開啟編輯視窗。');
   if(closeout?.closed_at)throw Error('日期已結案，禁止修改預排。');
   const route=eligibleRoutes.find(x=>String(x.id)===chosen('plan-route'));
