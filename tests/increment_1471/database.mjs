@@ -55,6 +55,24 @@ try{
  await assert.rejects(()=>pg.query("INSERT INTO vehicle_owner_bindings(driver_id,vehicle_id,effective_from) VALUES($1,1,'2098-01-01')",[id(3)]),/已刪除|停用/);
  await assert.rejects(()=>scalar('SELECT dashboard_save_day_template($1,$2,0)',[id(4),[{category:'日配',slot_index:1,route_id:1,vehicle_id:1}]]),/已刪除|啟用|停用|每趟/);
  ok('cached clients cannot create assignments, bindings or templates with deleted vehicles');
+ await pg.exec("UPDATE routes SET default_start_time='07:00',default_end_time='08:00' WHERE id=1");
+ await pg.query("INSERT INTO runs(id,service_date,route_id,driver_id,vehicle_id,attendance_category,attendance_slot_index) VALUES(13,'2020-01-03',1,$1,13,'日配',1)",[id(3)]);
+ const work=await scalar("INSERT INTO v055_run_work(run_id,service_date,kind,driver_id,vehicle_id,replacement_payee,note) VALUES(13,'2020-01-03','breakdown_replacement',$1,14,'both','synthetic legacy replacement') RETURNING id",[id(4)]);
+ // Seed a retained completion from before 1.4.21 revoked driver writes.
+ await pg.exec('RESET ROLE');await pg.query("INSERT INTO v055_driver_work_completions(work_id,driver_id,completion_note) VALUES($1,$2,'synthetic historical completion')",[work,id(4)]);
+ await actor(2);await scalar('SELECT v055_finalize_replacement($1)',[work]);
+ // Reproduce a retained pre-reconciliation snapshot. Only this disposable fixture
+ // bypasses the old immutability trigger while seeding; the new guards stay enabled.
+ await pg.exec('RESET ROLE;ALTER TABLE trip_executions DISABLE TRIGGER attendance_review_guard');
+ await pg.query('UPDATE trip_executions SET driver_id=$1,vehicle_id=13 WHERE run_id=13',[id(3)]);
+ await pg.exec('ALTER TABLE trip_executions ENABLE TRIGGER attendance_review_guard');
+ await actor(1);
+ assert((await state(14)).items.some(x=>x.source==='v055_run_work'));assert((await state(13)).items.some(x=>x.source==='trip_executions'));
+ await scalar("SELECT dashboard_close_attendance_through('2020-01-03','synthetic close')");await remove(13);await remove(14);
+ await scalar("SELECT dashboard_reopen_attendance_date('2020-01-03','synthetic correction after deletion')");
+ const correction=await scalar("SELECT v05512_reconcile_replacement_execution($1,'synthetic historical correction')",[work]);assert.equal(correction.state,'corrected');
+ assert.equal(await scalar('SELECT vehicle_id FROM trip_executions WHERE run_id=13'),14);
+ ok('legacy work/executions block while open; retained replacement reconciliation still works after deletion');
  // Catalog completeness: every vehicle FK is guarded and scanned; JSON templates have their own guard.
  await pg.exec('RESET ROLE');
  const missing=await scalar("SELECT count(*)::int FROM pg_constraint c WHERE c.contype='f' AND c.confrelid='public.vehicles'::regclass AND NOT EXISTS(SELECT 1 FROM pg_trigger t WHERE t.tgrelid=c.conrelid AND t.tgname='aab_vehicle1471_reference')");

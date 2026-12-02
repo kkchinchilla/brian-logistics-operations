@@ -143,6 +143,23 @@ BEGIN
    AND EXISTS(SELECT 1 FROM public.runs r WHERE r.id=(n->>'run_id')::bigint AND r.vehicle_id=vid
     AND r.driver_id=(n->>'driver_id')::uuid AND (n->>'service_date' IS NULL OR r.service_date=(n->>'service_date')::date))
   THEN changed:=false;END IF;
+  -- A replacement reconciliation records identities already present in retained
+  -- execution/work rows. Its immutable audit is not a new vehicle assignment.
+  IF TG_OP='INSERT' AND TG_TABLE_NAME='v05512_execution_attribution_corrections'
+   AND EXISTS(SELECT 1 FROM public.trip_executions e JOIN public.v055_run_work w ON w.run_id=e.run_id
+    WHERE e.id=(n->>'execution_id')::bigint AND w.id=(n->>'replacement_work_id')::bigint
+     AND e.vehicle_id=(n->>'original_vehicle_id')::bigint AND e.driver_id=(n->>'original_driver_id')::uuid
+     AND w.vehicle_id=(n->>'corrected_vehicle_id')::bigint AND w.driver_id=(n->>'corrected_driver_id')::uuid
+     AND (n->>'corrected_by')::uuid=auth.uid() AND (n->>'correction_transaction_id')::bigint=txid_current())
+  THEN changed:=false;END IF;
+  IF TG_OP='UPDATE' AND TG_TABLE_NAME='trip_executions'
+   AND n->'run_id'=o->'run_id' AND n->'service_date'=o->'service_date'
+   AND EXISTS(SELECT 1 FROM public.v05512_execution_attribution_corrections c
+    WHERE c.execution_id=(o->>'id')::bigint AND c.original_vehicle_id=(o->>'vehicle_id')::bigint
+     AND c.original_driver_id=(o->>'driver_id')::uuid AND c.corrected_vehicle_id=vid
+     AND c.corrected_driver_id=(n->>'driver_id')::uuid AND c.corrected_by=auth.uid()
+     AND c.correction_transaction_id=txid_current())
+  THEN changed:=false;END IF;
   IF changed THEN RAISE EXCEPTION '車輛已刪除，請選擇其他車輛' USING ERRCODE='23503';END IF;
  END LOOP;
  RETURN NEW;

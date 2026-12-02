@@ -25,7 +25,7 @@ const VehicleDeletion1471=(()=>{
   menu.querySelector('button').onclick=()=>{const origin=menuAnchor;closeMenu();open(v,origin);};menu.querySelector('button').focus();
  });}
  document.addEventListener('pointerdown',e=>{if(menu&&!menu.contains(e.target)&&!menuAnchor?.contains(e.target))closeMenu();});
- document.addEventListener('keydown',e=>{if(!menu)return;if(e.key==='Escape'){e.preventDefault();closeMenu(true);}else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();menu.querySelector('button').focus();}else if(e.key==='Tab')closeMenu();});
+ document.addEventListener('keydown',e=>{if(!menu)return;if(e.key==='Escape'){e.preventDefault();closeMenu(true);}else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();menu.querySelector('button').focus();}else if(e.key==='Tab')closeMenu(true);});
  window.addEventListener('resize',()=>closeMenu());window.addEventListener('scroll',()=>closeMenu(),true);
  function addEditorAction(v){
   if(!allowed())return;
@@ -60,7 +60,7 @@ const VehicleDeletion1471=(()=>{
     if(key==='bindings')body+='<p class="vehicle-help1471">綁定截止日仍算有效。請先確認與調整綁定期間。</p><button type="button" class="btn" id="vehicle-resolve-binding1471">管理綁定</button>';
     else{
      body+='<ul>';
-     for(const item of state.items.filter(x=>x.kind===key))body+=`<li><span>${esc(item.driver_name||'司機')} · ${esc(item.service_date||'單日範本')}<small>${esc(sources[item.source]||'排班範本')}${key==='records'?' #'+esc(item.record_id):''}</small></span><a class="btn" href="${esc(recordLink(item))}" target="_blank" rel="noopener">${key==='templates'?'開啟範本':'查看出勤'}<span class="sr-only">（另開分頁）</span></a></li>`;
+     for(const item of state.items.filter(x=>x.kind===key))body+=`<li><span>${esc(item.driver_name||'司機')} · ${esc(item.service_date||'單日範本')}<small>${esc(sources[item.source]||'排班範本')}${key==='records'?' #'+esc(item.record_id):''}</small></span><a class="btn" href="${esc(recordLink(item))}" target="_blank" rel="noopener">${key==='templates'?'開啟範本':'查看出勤'}<span class="vehicle-sr-only1471">（另開分頁）</span></a></li>`;
      body+='</ul>';
     }
     body+='</section>';
@@ -86,7 +86,7 @@ const VehicleDeletion1471=(()=>{
   try{
    const {data,error}=await db.rpc('dashboard_get_vehicle_deletion',{p_vehicle_id:selected.id});if(error)throw error;
    if(token!==generation||!dialog)return;
-   if(!data?.vehicle||!data.counts||!Array.isArray(data.items))throw Error('無法確認車輛使用狀態，請重新檢查。');
+   if(!data?.vehicle||!data.counts||!Array.isArray(data.items)||typeof data.blocked!=='boolean'||!Number.isInteger(data.vehicle.revision))throw Error('無法確認車輛使用狀態，請重新檢查。');
    if(data.vehicle.deleted){await complete(data.vehicle.plate_number+' 已刪除');return;}
    state=data;render();
   }catch(e){if(token!==generation||!dialog)return;$('#vehicle-delete-body1471 .vehicle-help1471')?.remove();$('#vehicle-delete-error1471').textContent=errorText(e);$('#vehicle-delete-recheck1471').hidden=false;}
@@ -95,7 +95,7 @@ const VehicleDeletion1471=(()=>{
   // Retain history in lookup data, while removing the deleted row even if refreshing fails.
   const v=vehicles.find(x=>x.id===selected.id);if(v){v.active=false;v.deleted_at=new Date().toISOString();}
   busy=false;close();renderVehicles();notify(message+'，過往紀錄已保留。');
-  try{await reloadVehicles();}catch(e){notify(message+'。清單重新載入失敗，請重新整理：'+errorText(e));}
+  try{await reloadVehicles();}catch(e){notify(message+'。清單重新載入失敗，請重新整理：'+errorText(e));}finally{if(!dialog)$('#filter')?.focus();}
  }
  async function remove(){
   if(busy||!state||state.blocked||!allowed())return;
