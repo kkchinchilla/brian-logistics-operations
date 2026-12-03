@@ -1,6 +1,6 @@
 let vehicles=[],drivers=[],bindings=[],fleetTab="vehicles";
 async function loadPage(){if(!supervisor()){$('#page').innerHTML='<p class="empty">車輛綁定由主管管理。</p>';return}$('#head-actions').insertAdjacentHTML('afterbegin','<button class="btn primary" id="header-new-vehicle">＋ 新增車輛</button>');await reloadVehicles()}
-async function reloadVehicles(){[vehicles,drivers,bindings]=await Promise.all([typeof VehicleDeletion1471==='undefined'?rows('vehicles','id,plate_number,label,active'):VehicleDeletion1471.readVehicles(),rows('profiles','id,display_name,role,active',q=>q.eq('role','driver')),rows('vehicle_owner_bindings','id,driver_id,vehicle_id,effective_from,effective_to,note')]);renderVehicles()}
+async function reloadVehicles(){[vehicles,drivers,bindings]=await Promise.all([typeof VehicleDeletion1471==='undefined'?rows('vehicles','id,plate_number,label,active'):VehicleDeletion1471.readVehicles(),assignmentAccounts(),rows('vehicle_owner_bindings','id,driver_id,vehicle_id,effective_from,effective_to,note')]);renderVehicles()}
 const dName=id=>drivers.find(x=>x.id===id)?.display_name||'未綁定';
 const vehicleName=id=>vehicles.find(x=>String(x.id)===String(id))?.plate_number||'—';
 function selectFleetTab(next){globalThis.DashboardTabs?.record('dashboard',fleetTab,next,selectFleetTab);fleetTab=next;renderVehicles();return true}

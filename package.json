@@ -1,6 +1,6 @@
 {
   "name": "brian-logistics-operations",
-  "version": "1.4.78",
+  "version": "1.4.79",
   "private": true,
   "description": "Logistics attendance, dispatch, fleet and payroll reconciliation",
   "engines": {
@@ -33,7 +33,9 @@
     "test:empty-driver-templates": "node tests/increment_1477/database.mjs",
     "test:empty-driver-templates-ui": "node tests/increment_1477/browser.cjs",
     "test:driver-only-templates": "node tests/increment_1478/database.mjs",
-    "test:driver-only-templates-ui": "node tests/increment_1478/browser.cjs"
+    "test:driver-only-templates-ui": "node tests/increment_1478/browser.cjs",
+    "test:account-billing": "node tests/increment_1479/database.mjs && node tests/increment_1479/billing.mjs",
+    "test:account-billing-ui": "node tests/increment_1479/browser.cjs"
   },
   "devDependencies": {
     "@capacitor/cli": "8.5.3",

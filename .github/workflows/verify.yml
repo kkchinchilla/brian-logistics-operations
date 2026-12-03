@@ -22,6 +22,7 @@ jobs:
       - run: npm run test:driver-order
       - run: npm run test:empty-driver-templates
       - run: npm run test:driver-only-templates
+      - run: npm run test:account-billing
       - run: node tests/increment_1431/database.mjs
       - run: node tests/increment_1434/monthly-back.mjs
       - run: node tests/increment_1435/report-export.mjs
@@ -42,7 +43,7 @@ jobs:
       - run: npm run test:demo
       - uses: actions/upload-artifact@v4
         with:
-          name: app-1.4.78
+          name: app-1.4.79
           path: dist/
       - name: Upload GitHub Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -59,11 +60,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run build && npm run test:ui-layout && npm run test:attendance-settings-ui && npm run test:vehicle-deletion-ui && npm run test:route-deletion-ui && npm run test:attendance-templates-ui && npm run test:driver-order-ui && npm run test:empty-driver-templates-ui && npm run test:driver-only-templates-ui
+      - run: npm run build && npm run test:ui-layout && npm run test:attendance-settings-ui && npm run test:vehicle-deletion-ui && npm run test:route-deletion-ui && npm run test:attendance-templates-ui && npm run test:driver-order-ui && npm run test:empty-driver-templates-ui && npm run test:driver-only-templates-ui && npm run test:account-billing-ui
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dashboard-layout-1.4.78
+          name: dashboard-layout-1.4.79
           path: |
             tests/increment_1464/_screenshots/
             tests/increment_1469/_screenshots/
@@ -73,6 +74,7 @@ jobs:
             tests/increment_1476/_screenshots/
             tests/increment_1477/_screenshots/
             tests/increment_1478/_screenshots/
+            tests/increment_1479/_screenshots/
   database-safety:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -130,6 +132,10 @@ jobs:
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/increment_1478/native-concurrency.mjs
+      - name: Verify effective-date billing and concurrent account edits
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/increment_1479/native-concurrency.mjs
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [verify, layout, database-safety]

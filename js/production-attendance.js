@@ -29,7 +29,7 @@ const linked=typeof location==='undefined'?null:new URLSearchParams(location.sea
 const linkedDate=linked?.get('date');
 if(/^\d{4}-\d{2}-\d{2}$/.test(linkedDate||'')&&Number.isFinite(Date.parse(linkedDate))&&new Date(linkedDate).toISOString().slice(0,10)===linkedDate)boardDate=linkedDate;
 [drivers,vehicles,routes,ownerBindings]=await Promise.all([
- allPagedRows('profiles','id,display_name,role,active',q=>q.eq('role','driver')),
+ assignmentAccounts(),
  allPagedRows('vehicles','id,plate_number,active'),
  allPagedRows('routes','id,route_name,temperature_zone,active,default_start_time,default_end_time'),
  allPagedRows('vehicle_owner_bindings','id,driver_id,vehicle_id,effective_from,effective_to')

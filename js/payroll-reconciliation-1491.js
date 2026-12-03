@@ -98,7 +98,7 @@
   const rows=[['月份','資料類型','司機 ID','司機','日期','來源','結案紀錄','計薪項目','數量','費率來源／版本','金額','狀態／待確認事項']];
   for(const x of report.lines)rows.push([report.month,'明細',x.driverId,names.get(x.driverId)||'',x.date,x.source,x.closeEventId||'',x.kind,x.quantity??'',x.ruleId??'',x.notApplicable?'不適用':x.amount??'待設定',x.status]);
   for(const x of report.summaries){
-   rows.push([report.month,'應計薪資',x.driverId,x.name,'','','',report.version===1431?'配送計酬＋值班費用＋跟車費用＋學習費用－租車費用＋加給／獎懲':'配送計酬－租車費用＋加給／獎懲','','',x.salary??(x.basicSubtotal===null?'待設定':'待確認'),x.salaryReady?'依已結案紀錄計算':x.issues.map(i=>i.message).join('；')]);
+   rows.push([report.month,'應計薪資',x.driverId,x.name,'','','',[1431,1479].includes(report.version)?'配送計酬＋值班費用＋跟車費用＋學習費用－租車費用＋加給／獎懲':'配送計酬－租車費用＋加給／獎懲','','',x.salary??(x.basicSubtotal===null?'待設定':'待確認'),x.salaryReady?(x.billingStatus==='no'?'不計費；保留出勤紀錄':x.billingStatus==='mixed'?'依生效日計費；不計費期間金額為 0':'依已結案紀錄計算'):x.issues.map(i=>i.message).join('；')]);
    if(!x.salaryReady)rows.push([report.month,'已知項目小計',x.driverId,x.name,'','','','','','',x.basicSubtotal??'待設定','尚有缺漏或待確認紀錄，不能當作應計薪資']);
   }
   for(const x of report.issues)rows.push([report.month,'待確認',x.driverId,names.get(x.driverId)||'',x.date,x.source,'',x.code,'','','',x.message]);

@@ -56,4 +56,9 @@ for(const blocked of ['http://localhost','https://localhost:444','https://localh
  e=setup();const preflight=await e.handle(new Request(url,{method:'OPTIONS',headers:{Origin:blocked}}));
  ok('unlisted origins are rejected without CORS reflection',preflight.status===403&&!preflight.headers.has('Access-Control-Allow-Origin')&&e.privileged===0);
 }
+const billing={payroll_enabled:false,payroll_effective_from:'2026-12-15',payroll_expected_revision:0};
+e=setup();response=await e.run({...create,...billing});assert.equal(response.status,200);const billingCall=e.calls.find(c=>c[0]==='dashboard_account_save')[1];assert.equal(billingCall.p_payroll_enabled,false);assert.equal(billingCall.p_payroll_effective_from,'2026-12-15');assert.equal(billingCall.p_actor,'owner');ok('effective-date billing is saved atomically with a new account using the verified owner');
+e=setup();response=await e.run({action:'edit',user_id:'driver',name:'Test driver',role:'dispatcher',...billing,payroll_expected_revision:9});assert.equal(response.status,200);assert.equal(e.calls.find(c=>c[0]==='dashboard_account_save')[1].p_payroll_expected_revision,9);ok('account edit sends the displayed billing revision for stale-write protection');
+for(const patch of [{payroll_enabled:'false'},{payroll_enabled:null},{payroll_effective_from:'2026-02-30'},{payroll_effective_from:''},{payroll_expected_revision:-1},{payroll_expected_revision:'0'}]){e=setup();assert.equal((await e.run({...create,...billing,...patch})).status,400);assert(!e.calls.some(c=>c[0]==='create'));}ok('invalid billing boolean, calendar date and revision are refused before Auth account creation');
+e=setup({actor:'driver',denied:true});assert.equal((await e.run({...create,...billing,actor_id:'owner'})).status,403);assert.equal(e.privileged,0);ok('billing fields cannot grant account-administration access');
 console.log(`RESULT: ${checks} account Edge Function checks passed`);

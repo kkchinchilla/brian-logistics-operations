@@ -1,6 +1,13 @@
 /* Brian-only account dashboard. Privileged mutations run in account-admin. */
 let accountUsers=[],accountActor='',accountBusy=false,accountReturnFocus=null;
 const accountRoles={driver:'司機',dispatcher:'主管'};
+const accountBillingAvailable=()=>accountUsers.length>0&&accountUsers.every(u=>typeof u.payroll_enabled==='boolean'&&Number.isSafeInteger(u.payroll_revision)&&Array.isArray(u.payroll_history));
+const accountBillingToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
+function accountBillingSchedule(user){
+ const dates=new Map();
+ for(const row of user?.payroll_history||[]){const old=dates.get(row.effective_from);if(!old||row.id>old.id)dates.set(row.effective_from,row);}
+ return [...dates.values()].sort((a,b)=>a.effective_from.localeCompare(b.effective_from));
+}
 function accountPhone(value){
  const phone=String(value??'').normalize('NFKC').trim().replace(/[\s()\-]/g,'');
  if(/^09\d{8}$/.test(phone))return '+886'+phone.slice(1);
@@ -36,6 +43,7 @@ async function reloadAccounts(){
  finally{$('#account-refresh').disabled=false;}
 }
 function renderAccounts(){
+ const billing=accountBillingAvailable();
  const live=accountUsers.filter(u=>!u.deleted),term=($('#account-search').value||'').toLowerCase().replace(/[\s()\-]/g,''),filter=$('#account-filter').value;
  $('#stats').innerHTML=[['使用者',live.length],['司機',live.filter(u=>u.role==='driver').length],['主管',live.filter(u=>u.role==='dispatcher').length]].map(([label,n])=>`<div class="kpi"><small>${label}</small><strong>${n}</strong></div>`).join('');
  const list=accountUsers.filter(u=>(filter==='deleted'?u.deleted:!u.deleted&&(filter==='all'||filter===u.role))&&[u.display_name,u.phone,phoneDisplay(u.phone)].some(v=>String(v).toLowerCase().replace(/[\s()\-]/g,'').includes(term)));
@@ -44,9 +52,11 @@ function renderAccounts(){
   const status=u.deleted?'已刪除':!u.active?'已停用':!u.phone||!u.phone_confirmed?'待設定手機':'可登入';
   const phone=u.deleted?'—':u.active?`<button class="account-phone" data-account-action="phone" data-id="${esc(u.id)}" aria-label="修改 ${esc(u.display_name)} 的手機號碼">${esc(phoneDisplay(u.phone))}</button>`:esc(phoneDisplay(u.phone));
   const actions=u.deleted?'<span class="tag">已保留歷史紀錄</span>':u.active?button(u,'edit','編輯資料')+button(u,'password','重設密碼')+(!u.is_owner?button(u,'delete','刪除','danger'):''):button(u,'delete','重試刪除','danger');
-  return `<tr><td>${esc(u.display_name)}${u.is_owner?'<span class="account-owner">管理員 · 自己</span>':''}</td><td data-label="角色">${esc(accountRoles[u.role]||u.role)}</td><td data-label="手機號碼">${phone}</td><td data-label="狀態"><span class="account-badge ${u.deleted?'deleted':status==='可登入'?'':'pending'}">${status}</span></td><td><div class="account-actions">${actions}</div></td></tr>`;
+  const next=accountBillingSchedule(u).find(r=>r.effective_from>accountBillingToday());
+  const billingCell=billing?`<td data-label="計費"><span class="account-badge ${u.payroll_enabled?'':'deleted'}">${u.payroll_enabled?'是':'否'}</span>${next?`<small class="account-billing-next">${esc(next.effective_from)} 起：${next.enabled?'是':'否'}</small>`:''}</td>`:'';
+  return `<tr><td>${esc(u.display_name)}${u.is_owner?'<span class="account-owner">管理員 · 自己</span>':''}</td><td data-label="角色">${esc(accountRoles[u.role]||u.role)}</td><td data-label="手機號碼">${phone}</td><td data-label="狀態"><span class="account-badge ${u.deleted?'deleted':status==='可登入'?'':'pending'}">${status}</span></td>${billingCell}<td><div class="account-actions">${actions}</div></td></tr>`;
  }).join('');
- $('#account-list').innerHTML=list.length?`<div class="accounts-scroll"><table class="gridtable accounts-table"><thead><tr><th>姓名</th><th>角色</th><th>手機號碼</th><th>狀態</th><th>操作</th></tr></thead><tbody>${body}</tbody></table></div>`:'<p class="empty">沒有符合條件的帳號。</p>';
+ $('#account-list').innerHTML=list.length?`<div class="accounts-scroll"><table class="gridtable accounts-table"><thead><tr><th>姓名</th><th>角色</th><th>手機號碼</th><th>狀態</th>${billing?'<th>計費</th>':''}<th>操作</th></tr></thead><tbody>${body}</tbody></table></div>`:'<p class="empty">沒有符合條件的帳號。</p>';
 }
 function accountPasswordField(id,label){return `<label for="${id}">${label}</label><div class="account-password"><input class="field" id="${id}" type="password" autocomplete="new-password" minlength="8" required><button class="btn" type="button" data-reveal="${id}" aria-label="顯示${label}" aria-pressed="false">顯示</button></div>`;}
 const originalCloseAccountModal=closeModal;
@@ -58,8 +68,10 @@ function openAccountEditor(action,id){
  if(action==='delete'&&user.is_owner)return;
  accountReturnFocus=document.activeElement;
  const titles={create:'新增使用者',edit:'編輯帳號資料',phone:'修改手機號碼',password:'重設密碼',delete:'刪除帳號'};
+ const billing=accountBillingAvailable(),billingDate=accountBillingToday(),billingValue=String(user?.payroll_enabled??true);
  let fields=user?`<p class="account-dialog-description">${esc(user.display_name)} · ${esc(accountRoles[user.role])}${user.is_owner?'（自己的帳號）':''}</p>`:'';
  if(['create','edit'].includes(action))fields+=`<label for="account-name-input">姓名</label><input class="field" id="account-name-input" value="${esc(user?.display_name||'')}" maxlength="70" required autocomplete="off"><label for="account-role">角色</label><select class="field" id="account-role" ${user?.is_owner?'disabled':''}>${option('driver','司機',user?.role||'driver')}${option('dispatcher','主管',user?.role||'driver')}</select>${user?.is_owner?'<p class="account-field-note">管理員角色保留，不可變更。</p>':''}`;
+ if(billing&&['create','edit'].includes(action))fields+=`<label for="account-payroll-enabled">計費</label><select class="field" id="account-payroll-enabled">${option('true','是',billingValue)}${option('false','否',billingValue)}</select><label for="account-payroll-date">計費生效日</label><input class="field" id="account-payroll-date" type="date" min="1900-01-01" max="9998-12-31" value="${billingDate}" required><p class="account-field-note">預設為「是」。新設定自生效日起套用，直到下一個生效設定；生效日前沿用原設定。設為「否」仍保留出勤與趟數，但不計配送、值班、跟車、學習、租車扣款及加給／獎懲。回溯生效日會更新該日起的月報試算。</p>${user?.payroll_history.length?`<details class="account-billing-history"><summary>查看計費生效設定</summary><ul>${accountBillingSchedule(user).map(r=>`<li>${esc(r.effective_from)} 起：${r.enabled?'是':'否'}</li>`).join('')}</ul></details>`:''}`;
  if(['create','phone'].includes(action))fields+=`<label for="account-phone-input">手機號碼</label><input class="field" id="account-phone-input" type="tel" inputmode="tel" autocomplete="off" placeholder="09xxxxxxxx" value="${esc(user?.phone?phoneDisplay(user.phone):'')}" required><p class="account-field-note">台灣手機填 09 開頭的 10 碼；其他國家請加國碼（+）。</p><label class="account-check"><input type="checkbox" id="account-phone-verified" required><span>已確認此手機號碼屬於使用者本人</span></label>`;
  if(['create','password'].includes(action))fields+=accountPasswordField('account-password','新密碼')+'<p class="account-field-note">至少 8 個字元。密碼不會顯示在帳號名單中。</p>'+accountPasswordField('account-password-confirm','確認新密碼');
  if(user?.is_owner&&['phone','password'].includes(action))fields+='<p class="account-field-note">儲存後會登出，請使用新的登入資料重新登入。</p>';
@@ -72,6 +84,9 @@ function openAccountEditor(action,id){
   e.preventDefault();if(accountBusy)return;$('#modal-error').textContent='';
   const payload={action,...(user?{user_id:user.id}:{})};
   if(['create','edit'].includes(action)){payload.name=$('#account-name-input').value.trim();payload.role=$('#account-role').value;if(!payload.name){$('#modal-error').textContent='請輸入姓名。';return;}}
+  if(billing&&['create','edit'].includes(action)&&(action==='create'||$('#account-payroll-enabled').value!==billingValue||$('#account-payroll-date').value!==billingDate)){
+   payload.payroll_enabled=$('#account-payroll-enabled').value==='true';payload.payroll_effective_from=$('#account-payroll-date').value;payload.payroll_expected_revision=user?.payroll_revision??0;
+  }
   if(['create','phone'].includes(action)){payload.phone=accountPhone($('#account-phone-input').value);payload.phone_verified=$('#account-phone-verified').checked;if(!payload.phone||!payload.phone_verified){$('#modal-error').textContent='請填寫有效手機號碼，並確認號碼屬於本人。';return;}}
   if(['create','password'].includes(action)){
    payload.password=$('#account-password').value;

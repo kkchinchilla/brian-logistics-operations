@@ -13,6 +13,14 @@ async function requireLogin(){
 const supervisor=()=>currentProfile?.role==='dispatcher';
 const finance=()=>supervisor()&&DashboardAccess146.finance();
 async function rows(table,fields='*',q){let req=db.from(table).select(fields);if(q)req=q(req);const {data,error}=await req;if(error)throw error;return data||[]}
+// Assignment eligibility comes from the server; it does not change login roles.
+async function assignmentAccounts(){
+ const {data,error}=await db.rpc('dashboard_get_assignment_accounts',{});
+ if(error&&typeof REVIEW_ASSIGNMENT_ACCOUNTS_COMPAT!=='undefined'&&REVIEW_ASSIGNMENT_ACCOUNTS_COMPAT===true&&error.code==='PGRST202')return allPagedRows('profiles','id,display_name,role,active',q=>q.eq('role','driver'));
+ if(error)throw error;
+ if(!Array.isArray(data)||data.some(p=>!p.id||typeof p.display_name!=='string'||typeof p.active!=='boolean'||!['driver','dispatcher'].includes(p.role)))throw Error('無法讀取出勤人員名單，請重新整理。');
+ return data;
+}
 // Supabase's default API page size is often 1,000. Reports must fetch every page.
 // Call only for tables with a stable unique numeric 'id' column.
 async function allPagedRows(table,fields='*',scope){

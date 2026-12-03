@@ -20,6 +20,7 @@ async function setup(allowed=true){
  const doc=dom.window.document,el=id=>doc.getElementById(id),submit=()=>el('account-form').onsubmit({preventDefault(){}});
  return {ctx,dom,el,calls,submit,fail:message=>{nextResult={error:{context:{json:async()=>({error:message})}}};},hold:p=>{hold=p;}};
 }
+users.forEach(u=>Object.assign(u,{payroll_enabled:true,payroll_revision:0,payroll_history:[]}));
 let e=await setup(false);ok('direct navigation by non-owner never calls account endpoint',e.calls.length===0&&e.el('page').textContent.includes('僅限 Brian'));e.dom.window.close();
 e=await setup();ok('existing users render and deleted users are excluded by default',e.el('account-list').textContent.includes('Test driver')&&!e.el('account-list').textContent.includes('Former driver'));ok('unconfigured phones show an actionable state',e.el('account-list').textContent.includes('待設定手機'));
 assert.equal(e.dom.window.document.querySelector('[data-account-action="delete"][data-id="owner"]'),null);ok('owner has no delete control');
@@ -35,4 +36,7 @@ e.ctx.openAccountEditor('password','driver');e.el('account-password').value='Tes
 for(const page of ['ui-attendance.html','ui-vehicles.html','ui-routes.html','ui-monthly.html','ui-accounts.html']){const doc=new JSDOM(fs.readFileSync(page,'utf8')).window.document;assert.equal(doc.querySelectorAll('[data-account-nav]').length,2);}
 ok('all dashboards include desktop and mobile account navigation');
 const css=fs.readFileSync('css/access-146.css','utf8');ok('account links fail closed until owner capability resolves',css.includes('body:not([data-finance-access="allowed"]) [data-account-nav]{display:none!important}'));
+e.ctx.openAccountEditor('create');assert.equal(e.el('account-payroll-enabled').value,'true');assert.equal(e.el('account-payroll-date').type,'date');ok('new accounts default to 計費是 and show an effective-date control');e.ctx.closeModal();
+e.ctx.openAccountEditor('edit','driver');e.el('account-payroll-enabled').value='false';e.el('account-payroll-date').value='2026-12-15';await e.submit();const billingEdit=e.calls.filter(c=>c.action==='edit'&&c.user_id==='driver').at(-1);assert.equal(billingEdit.payroll_enabled,false);assert.equal(billingEdit.payroll_effective_from,'2026-12-15');assert.equal(billingEdit.payroll_expected_revision,0);ok('billing edit submits the selected account, boolean, effective date and revision');
+e.ctx.openAccountEditor('edit','driver');e.el('account-name-input').value='Renamed';await e.submit();assert(!Object.hasOwn(e.calls.filter(c=>c.action==='edit').at(-1),'payroll_enabled'));ok('name-only edits preserve current and future billing settings');
 e.dom.window.close();console.log(`RESULT: ${checks} account UI checks passed`);
