@@ -1,6 +1,6 @@
 # 貨易通
 
-Current web release: **Increment 1.4.77 — Save empty driver day templates** (2026-12-02). See the [increment record](docs/INCREMENT_1_4_77.md). Android packaging remains at the existing testing release; this increment deploys the web system.
+Current web release: **Increment 1.4.78 — Driver-only day templates** (2026-12-03). See the [increment record](docs/INCREMENT_1_4_78.md). Android packaging remains at the existing testing release; this increment deploys the web system.
 
 Traditional Chinese logistics dispatch, daily attendance, route and vehicle management, and monthly payroll reconciliation. Vanilla HTML/CSS/JavaScript with Supabase Auth, PostgreSQL, RPCs and row-level security.
 

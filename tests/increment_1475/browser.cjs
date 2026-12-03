@@ -28,41 +28,11 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    await page.evaluate(()=>editAttendanceCell145('driver-one','日配',1,{id:99,driver_id:'driver-one',service_date:boardDate,attendance_category:'日配',attendance_slot_index:1,route_id:2,vehicle_id:1,status:'assigned'}));
    assert.equal(await page.locator('#cell-route').inputValue(),'2');assert.deepEqual(await page.locator('#cell-route option').evaluateAll(xs=>xs.filter(x=>/^\d+$/.test(x.value)).map(x=>x.value)),['1','2','3']);await page.locator('#modal-cancel').click();
    ok(actor+': + matches displayed group name to temperature, excludes inactive routes, preserves special duties and explains empty results');
-   await page.locator('#template-open').click();await page.waitForSelector('#shared-template-name');
-   assert.equal(await page.locator('#template-driver').isVisible(),false);
-   await page.locator('#shared-template-name').fill('測試共用常溫班');await page.locator('[data-plan-action="add"]').click();
-   assert.equal(await page.locator('#shared-template-name').inputValue(),'測試共用常溫班');
-   await page.locator('[data-template-field="route_id"]').selectOption('1');await page.locator('[data-template-field="vehicle_id"]').selectOption('1');
-   for(const width of [1366,1024,736,390,320]){
-    await page.setViewportSize({width,height:844});await page.evaluate(()=>document.fonts.ready);
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    assert(await page.evaluate(()=>{const p=document.querySelector('#plan-panel'),r=p.getBoundingClientRect(),c=document.querySelector('#plan-content');return r.left>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&c.scrollWidth<=c.clientWidth+1;}));
-    if(actor==='owner'&&[1366,390].includes(width))await page.screenshot({path:path.join(out,'shared-template-'+width+'.png')});
-   }
-   await page.keyboard.press('Escape');assert(await page.locator('#plan-panel').isVisible()); // dismiss dirty confirmation
-   await page.evaluate(()=>{attendanceFixture1421.state.templateHold=new Promise(r=>window.releaseTemplate=r);});
-   await page.locator('[data-plan-action="save"]').click();assert(await page.locator('[data-plan-action="save"]').isDisabled());await page.keyboard.press('Escape');assert(await page.locator('#plan-panel').isVisible());
-   await page.evaluate(()=>{releaseTemplate();attendanceFixture1421.state.templateHold=null;});await page.waitForFunction(()=>document.querySelector('.plan-status').textContent.includes('已儲存版本 1'));
-   const saved=await page.evaluate(()=>attendanceFixture1421.state.calls.filter(c=>c.rpc==='dashboard_save_shared_day_template'));
-   assert.equal(saved.length,1);assert.equal(saved[0].args.p_name,'測試共用常溫班');assert(!('p_driver_id' in saved[0].args));
-   ok(actor+': named template saves without a driver; draft survives row edits and small screens; dirty/busy/double-submit guards work');
-   await page.locator('[data-plan-tab="apply"]').click();assert.match(await page.locator('#plan-content').textContent(),/選擇套用司機/);
-   await page.locator('#template-driver').selectOption('driver-two');await page.waitForSelector('[data-plan-date="2026-12-03"]');await page.locator('[data-plan-date="2026-12-03"]').click();
-   if(actor==='owner')await page.screenshot({path:path.join(out,'apply-390.png')});
-   await page.locator('[data-plan-action="apply"]').click();await page.waitForSelector('#plan-panel.show',{state:'hidden'});
-   const applied=await page.evaluate(()=>attendanceFixture1421.state.calls.find(c=>c.rpc==='dashboard_apply_shared_day_template'));
-   assert.equal(applied.args.p_driver_id,'driver-two');assert.equal(applied.args.p_template_id,saved[0].args.p_id);
-   await page.locator('#template-open').click();await page.waitForSelector('#shared-template-name');await page.locator('#shared-template').selectOption(saved[0].args.p_id);
-   await page.waitForFunction(()=>document.querySelector('#shared-template-name')?.value==='測試共用常溫班');assert.equal(await page.locator('[data-template-field="route_id"]').inputValue(),'1');
-   ok(actor+': apply requires explicit target driver; saved unbound template reloads independently');
-   await page.locator('#template-kind').selectOption('driver');await page.waitForSelector('[data-plan-action="copy-shared"]');assert.equal(await page.locator('[data-template-field="route_id"]').inputValue(),'1');
-   await page.locator('[data-plan-action="copy-shared"]').click();assert.equal(await page.locator('#template-driver').isVisible(),false);assert.equal(await page.locator('[data-template-field="route_id"]').inputValue(),'1');
-   await page.locator('#shared-template-name').fill('另存測試');await page.evaluate(()=>attendanceFixture1421.state.templateFailure=true);await page.locator('[data-plan-action="save"]').click();await page.waitForFunction(()=>document.querySelector('#plan-error').textContent.includes('已被其他人更新'));assert.equal(await page.locator('#shared-template-name').inputValue(),'另存測試');assert.equal(await page.locator('[data-template-field="route_id"]').inputValue(),'1');
-   discard=true;await page.locator('#plan-x').click();assert.equal(await page.locator('#plan-panel').isVisible(),false);
-   ok(actor+': personal templates remain available; copy as shared and stale-save errors preserve draft');
+   // Shared-template UI was retired in 1.4.78; retain this increment's route-filter checks.
+
   }
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await context.close();
  }
- console.log('RESULT: '+checks+' attendance template browser checks passed');
+ console.log('RESULT: '+checks+' attendance route-filter browser checks passed');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

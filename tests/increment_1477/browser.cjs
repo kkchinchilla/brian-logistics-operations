@@ -15,8 +15,8 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    const fixture=backend(actor)+(persistedTemplates?`\nattendanceFixture1421.tables.driver_day_templates=${JSON.stringify(persistedTemplates)};`:'');
    return route.fulfill({body:file.endsWith('/js/config.js')?fixture:fs.readFileSync(file),contentType:mime[path.extname(file)]||'application/octet-stream'});
   });
-  const ready=()=>page.waitForFunction(()=>plan143.open&&!plan143.busy&&plan143.kind==='driver');
-  const open=async()=>{await page.locator('#template-open').click();await page.waitForSelector('#shared-template-name');await page.locator('#template-kind').selectOption('driver');await ready();};
+  const ready=()=>page.waitForFunction(()=>plan143.open&&!plan143.busy);
+  const open=async()=>{await page.locator('#template-open').click();await ready();};
   const remove=()=>page.locator('[data-plan-action="remove"]').click();
   const saves=()=>page.evaluate(()=>attendanceFixture1421.state.calls.filter(c=>c.rpc==='dashboard_save_day_template'));
   const records=()=>page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(attendanceFixture1421.tables).filter(([k])=>k!=='driver_day_templates'))));
@@ -54,9 +54,8 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   await page.locator('[data-template-field="route_id"]').selectOption('1');await page.locator('[data-template-field="vehicle_id"]').selectOption('1');await page.locator('[data-plan-action="save"]').click();
   await page.waitForFunction(()=>document.querySelector('.plan-status').textContent.includes('已儲存版本 3'));assert.equal((await saves()).at(-1).args.p_rows.length,1);
   await page.locator('#template-driver').selectOption('');await ready();await page.locator('[data-plan-action="save"]').click();assert.match(await page.locator('#plan-error').textContent(),/請選擇司機/);
-  await page.locator('#template-kind').selectOption('shared');await page.waitForSelector('#shared-template-name');await page.locator('#shared-template-name').fill('空白共用測試');await page.locator('[data-plan-action="save"]').click();assert.match(await page.locator('#plan-error').textContent(),/共用範本請至少建立一趟/);
-  assert.equal(await page.evaluate(()=>attendanceFixture1421.state.calls.filter(c=>c.rpc==='dashboard_save_shared_day_template').length),0);
-  ok(actor+': adding trips back works; incomplete rows, missing driver and empty shared templates remain blocked');
+  assert.equal(await page.locator('#template-kind,#shared-template,#shared-template-name,[data-plan-action="copy-shared"]').count(),0);
+  ok(actor+': adding trips back works; incomplete rows and missing driver remain blocked; shared controls are absent');
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await context.close();
  }
  console.log('RESULT: '+checks+' empty-template browser checks passed');

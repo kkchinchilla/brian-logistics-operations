@@ -43,8 +43,7 @@ $('#filter').oninput=paintBoard;$('#close').onclick=closeOrReopen;$('#new-run').
 initSchedule143();
 if(linked?.get('q'))$('#filter').value=linked.get('q').slice(0,200);
 await fetchBoard();
-if(linked?.get('template_id'))await safePlan143(()=>openPlan143(null,linked.get('template_id')));
-else if(linked?.get('template_driver'))await safePlan143(()=>openPlan143(linked.get('template_driver')));
+if(linked?.get('template_driver'))await safePlan143(()=>openPlan143(linked.get('template_driver')));
 }
 
 async function refreshBoard143(){try{await fetchBoard();}catch(e){notify('出勤資料重新載入失敗，請重新整理：'+(e.message||String(e)));}}
