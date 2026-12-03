@@ -13,3 +13,6 @@
 .board-driver-move1476{display:flex;gap:6px;flex-shrink:0}.board-driver-move1476 .btn{width:40px;min-height:40px;padding:0}
 .board-driver-row1476 .board-drag{padding:6px}.board-driver-row1476 .board-drag:focus-visible{outline:2px solid var(--yellow);outline-offset:2px;border-radius:4px}
 @media(max-width:700px){.board-settings-tabs{gap:20px}.board-driver-row1476{gap:8px;padding:12px 10px}.board-driver-move1476 .btn{width:36px}.board-driver-row1476 .board-drag{padding:4px}.board-driver-number1476{min-width:20px}}
+
+/* Role distinction applies only to names on the attendance board. */
+body[data-dashboard="attendance"] .attendance-matrix td.sticky.attendance-supervisor{color:var(--yellow)}

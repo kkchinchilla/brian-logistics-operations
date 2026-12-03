@@ -20,31 +20,45 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    ok('driver keeps the existing read-only own-run dashboard');
   }else{
    const names=await page.locator('.attendance-matrix tbody td.sticky').allTextContents();assert(names.some(n=>n.includes('測試主管')));assert(!names.some(n=>/測試管理員|停用主管/.test(n)));
+   for(const layout of ['current','legacy']){
+    await page.evaluate(layout=>layout==='legacy'?paintLegacyBoard():paintBoard(),layout);
+   for(const width of [1366,390]){
+    await page.setViewportSize({width,height:900});
+    const colors=await page.evaluate(()=>{
+     const sample=document.createElement('span');sample.style.color='var(--yellow)';document.body.append(sample);const yellow=getComputedStyle(sample).color;sample.remove();
+     return {yellow,names:[...document.querySelectorAll('.attendance-matrix tbody td.sticky')].map(el=>({name:el.textContent,color:getComputedStyle(el).color}))};
+    });
+    assert.equal(colors.names.find(x=>x.name==='測試主管').color,colors.yellow);assert(colors.names.filter(x=>x.name!=='測試主管').every(x=>x.color!==colors.yellow));
+    if(actor==='owner'&&layout==='current')await page.screenshot({path:path.join(out,'supervisor-names-'+width+'.png')});
+   }
+   }
+   await page.evaluate(()=>paintBoard());
+   await page.setViewportSize({width:1366,height:900});
    await page.locator('#new-run').click();const options=await page.locator('#plan-driver option').evaluateAll(xs=>xs.map(x=>x.value));assert(options.includes('supervisor'));assert(!options.includes('owner'));assert(!options.includes('inactive-supervisor'));await page.locator('#modal-cancel').click();
    await page.locator('#template-open').click();await page.waitForFunction(()=>plan143.open&&!plan143.busy);await page.locator('#template-driver').selectOption('supervisor');await page.waitForFunction(()=>plan143.driver==='supervisor'&&!plan143.busy);
    await page.locator('[data-plan-action="save"]').click();await page.waitForFunction(()=>attendanceFixture1421.state.calls.some(c=>c.rpc==='dashboard_save_day_template'&&c.args.p_driver_id==='supervisor'));
    await page.waitForFunction(()=>!plan143.busy&&plan143.saved?.rows.length===0);assert.match(await page.locator('#plan-error').textContent(),/已儲存/);await page.locator('#plan-x').click();
    if(actor==='supervisor'){assert.equal(await page.locator('[data-account-nav]:visible').count(),0);assert.equal(await page.locator('a[href="ui-monthly.html"]:visible').count(),0);}
-   ok(actor+': supervisor appears in attendance and assignment/template selectors; Brian/inactive accounts are excluded; management permissions are unchanged');
+   ok(actor+': supervisor names are yellow in both attendance layouts at desktop/mobile widths; assignment/template eligibility and permissions are unchanged');
   }
   if(actor==='owner'){
    await page.goto('http://huoyitong.test/ui-accounts.html');await page.waitForSelector('.accounts-table');
    assert.equal(await page.locator('.accounts-table th').filter({hasText:'計費'}).count(),1);
-   await page.locator('#account-add').click();assert.equal(await page.locator('#account-payroll-enabled').inputValue(),'true');assert.equal(await page.locator('#account-payroll-date').inputValue(),'2026-12-03');await page.locator('#modal-cancel').click();
+   await page.locator('#account-add').click();assert.equal(await page.locator('#account-payroll-enabled').inputValue(),'true');assert.equal(await page.locator('#account-payroll-date').count(),0);await page.locator('#modal-cancel').click();
    await page.locator('[data-account-action="edit"][data-id="supervisor"]').click();assert.equal(await page.locator('#account-payroll-enabled').inputValue(),'false');
-   await page.locator('#account-payroll-enabled').selectOption('true');await page.locator('#account-payroll-date').fill('2026-12-15');
+   await page.locator('#account-payroll-enabled').selectOption('true');
    for(const width of [1366,800,390,320]){
     await page.setViewportSize({width,height:900});await page.evaluate(()=>document.fonts.ready);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await page.locator('#modal-save').scrollIntoViewIfNeeded();assert(await page.locator('#modal-save').isVisible());
     if([1366,390].includes(width))await page.screenshot({path:path.join(out,'billing-editor-'+width+'.png')});
    }
-   await page.evaluate(()=>attendanceFixture1421.state.billingFailure=true);await page.locator('#modal-save').click();await page.waitForFunction(()=>document.querySelector('#modal-error').textContent.includes('已變更'));assert.equal(await page.locator('#account-payroll-date').inputValue(),'2026-12-15');
+   await page.evaluate(()=>attendanceFixture1421.state.billingFailure=true);await page.locator('#modal-save').click();await page.waitForFunction(()=>document.querySelector('#modal-error').textContent.includes('已變更'));assert.equal(await page.locator('#account-payroll-enabled').inputValue(),'true');assert.equal(await page.locator('#account-payroll-date').count(),0);
    await page.evaluate(()=>attendanceFixture1421.state.billingFailure=false);await page.locator('#modal-save').click();await page.waitForSelector('#modal.open',{state:'hidden'});
-   const row=page.locator('tr').filter({has:page.locator('[data-account-action="edit"][data-id="supervisor"]')});assert.match(await row.locator('[data-label="計費"]').textContent(),/否.*2026-12-15 起：是/);
-   await page.locator('#account-refresh').click();await page.locator('[data-account-action="edit"][data-id="supervisor"]').click();assert.equal(await page.locator('#account-payroll-enabled').inputValue(),'false');assert.match(await page.locator('.account-billing-history').textContent(),/2026-12-15 起：是/);
+   const row=page.locator('tr').filter({has:page.locator('[data-account-action="edit"][data-id="supervisor"]')});assert.equal(await row.locator('[data-label="計費"]').textContent(),'是');const saved=await page.evaluate(()=>attendanceFixture1421.state.calls.filter(c=>c.function==='account-admin'&&c.body.action==='edit').at(-1).body);assert.equal(saved.payroll_enabled,true);assert(!Object.hasOwn(saved,'payroll_effective_from'));
+   await page.locator('#account-refresh').click();await page.locator('[data-account-action="edit"][data-id="supervisor"]').click();assert.equal(await page.locator('#account-payroll-enabled').inputValue(),'true');assert.equal(await page.locator('.account-billing-history,#account-payroll-date').count(),0);
    await page.locator('#modal-cancel').click();
-   ok('account billing defaults, effective-date save/reload, future status, stale-error recovery and 320–1366 px dialog layout work');
+   ok('simplified account billing defaults, current-day save/reload, stale-error recovery and 320–1366 px dialog layout work');
    await page.goto('http://huoyitong.test/ui-monthly.html');await page.waitForSelector('#monthly-body table');
    const unpaidRow=page.locator('tr').filter({has:page.locator('[data-person="supervisor"]')});assert.match(await unpaidRow.textContent(),/測試主管/);assert.equal(await unpaidRow.locator('td').nth(1).textContent(),'1');assert.equal(await unpaidRow.locator('td').last().textContent(),'0');
    for(const width of [1366,390,320]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}

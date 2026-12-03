@@ -140,7 +140,7 @@ function paintLegacyBoard(){
  thead+='</tr></thead>';
  let body='';
  for(const d of matching){
-  let cells=`<td class="sticky">${esc(d.display_name)}</td>`;
+  let cells=`<td class="sticky${d.role==='dispatcher'?' attendance-supervisor':''}">${esc(d.display_name)}</td>`;
   for(const zone of zones){
    const zoneRuns=runs.filter(r=>r.driver_id===d.id&&(rt(r.route_id)?.temperature_zone||r.temperature_zone_snapshot||'未設定')===zone);
    for(let i=0;i<max[zone];i++){
@@ -210,7 +210,7 @@ function paintBoard(){
  thead+='</tr></thead>';
  let body='';
  for(const d of matching){
-  let cells=`<td class="sticky">${esc(d.display_name)}</td>${leaveCell143(d)}`;
+  let cells=`<td class="sticky${d.role==='dispatcher'?' attendance-supervisor':''}">${esc(d.display_name)}</td>${leaveCell143(d)}`;
   for(const group of groups){
    for(let i=1;i<=group.count;i++){
     const r=group.name==='其他路線'?othersByDriver.get(d.id)?.[i-1]:runs.find(x=>x.driver_id===d.id&&x.attendance_category===group.name&&x.attendance_slot_index===i);

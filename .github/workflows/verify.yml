@@ -43,7 +43,7 @@ jobs:
       - run: npm run test:demo
       - uses: actions/upload-artifact@v4
         with:
-          name: app-1.4.79
+          name: app-1.4.80
           path: dist/
       - name: Upload GitHub Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dashboard-layout-1.4.79
+          name: dashboard-layout-1.4.80
           path: |
             tests/increment_1464/_screenshots/
             tests/increment_1469/_screenshots/

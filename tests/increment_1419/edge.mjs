@@ -20,7 +20,7 @@ function setup(config={}){
    deleteUser:async(id,soft)=>{calls.push(['delete',id,soft]);return config.deleteError?{error:{}}:{data:{}};}
   }}};
  };
- const handle=createAccountHandler({createClient,url,publicKey:'public',secretKey:secret,allowedOrigins:[origin,'https://localhost']});
+ const handle=createAccountHandler({createClient,url,publicKey:'public',secretKey:secret,allowedOrigins:[origin,'https://localhost'],now:()=>new Date(config.now||'2026-12-03T04:00:00Z')});
  async function run(body,headers={}){const response=await handle(new Request(url,{method:'POST',headers:{Origin:origin,Authorization:'Bearer test-session','Content-Type':'application/json',...headers},body:typeof body==='string'?body:JSON.stringify(body)}));return {status:response.status,body:await response.json(),headers:response.headers};}
  return {run,handle,calls,users,get privileged(){return privileged;}};
 }
@@ -56,9 +56,14 @@ for(const blocked of ['http://localhost','https://localhost:444','https://localh
  e=setup();const preflight=await e.handle(new Request(url,{method:'OPTIONS',headers:{Origin:blocked}}));
  ok('unlisted origins are rejected without CORS reflection',preflight.status===403&&!preflight.headers.has('Access-Control-Allow-Origin')&&e.privileged===0);
 }
-const billing={payroll_enabled:false,payroll_effective_from:'2026-12-15',payroll_expected_revision:0};
-e=setup();response=await e.run({...create,...billing});assert.equal(response.status,200);const billingCall=e.calls.find(c=>c[0]==='dashboard_account_save')[1];assert.equal(billingCall.p_payroll_enabled,false);assert.equal(billingCall.p_payroll_effective_from,'2026-12-15');assert.equal(billingCall.p_actor,'owner');ok('effective-date billing is saved atomically with a new account using the verified owner');
+const billing={payroll_enabled:false,payroll_expected_revision:0};
+e=setup();response=await e.run({...create,...billing});assert.equal(response.status,200);const billingCall=e.calls.find(c=>c[0]==='dashboard_account_save')[1];assert.equal(billingCall.p_payroll_enabled,false);assert.equal(billingCall.p_payroll_effective_from,'2026-12-03');assert.equal(billingCall.p_actor,'owner');ok('billing uses the server Taiwan date and is saved atomically with a new account using the verified owner');
 e=setup();response=await e.run({action:'edit',user_id:'driver',name:'Test driver',role:'dispatcher',...billing,payroll_expected_revision:9});assert.equal(response.status,200);assert.equal(e.calls.find(c=>c[0]==='dashboard_account_save')[1].p_payroll_expected_revision,9);ok('account edit sends the displayed billing revision for stale-write protection');
-for(const patch of [{payroll_enabled:'false'},{payroll_enabled:null},{payroll_effective_from:'2026-02-30'},{payroll_effective_from:''},{payroll_expected_revision:-1},{payroll_expected_revision:'0'}]){e=setup();assert.equal((await e.run({...create,...billing,...patch})).status,400);assert(!e.calls.some(c=>c[0]==='create'));}ok('invalid billing boolean, calendar date and revision are refused before Auth account creation');
+for(const patch of [{payroll_enabled:'false'},{payroll_enabled:null},{payroll_effective_from:'2026-02-30'},{payroll_effective_from:''},{payroll_effective_from:'2026-12-02'},{payroll_effective_from:'2026-12-15'},{payroll_expected_revision:-1},{payroll_expected_revision:'0'}]){e=setup();assert.equal((await e.run({...create,...billing,...patch})).status,400);assert(!e.calls.some(c=>c[0]==='create'));}ok('invalid billing boolean, client-supplied past/future date and revision are refused before Auth account creation');
 e=setup({actor:'driver',denied:true});assert.equal((await e.run({...create,...billing,actor_id:'owner'})).status,403);assert.equal(e.privileged,0);ok('billing fields cannot grant account-administration access');
+for(const [instant,date] of [['2026-12-03T15:59:59Z','2026-12-03'],['2026-12-03T16:00:00Z','2026-12-04']]){
+ e=setup({now:instant});response=await e.run({action:'edit',user_id:'driver',name:'Test driver',role:'driver',...billing});assert.equal(response.status,200);assert.equal(e.calls.find(c=>c[0]==='dashboard_account_save')[1].p_payroll_effective_from,date);
+}ok('the automatic billing date changes at Taiwan midnight, not UTC midnight');
+e=setup();response=await e.run({...create,...billing,payroll_effective_from:'2026-12-03'});assert.equal(response.status,200);ok('cached older clients can still save the same current-day setting');
+e=setup();response=await e.run({...create,...billing,payroll_effective_from:'2026-12-15'});assert.equal(response.status,400);assert.match(response.body.error,/重新整理/);assert(!e.calls.some(c=>c[0]==='create'));ok('a cached custom-date request receives a refresh instruction before any mutation');
 console.log(`RESULT: ${checks} account Edge Function checks passed`);

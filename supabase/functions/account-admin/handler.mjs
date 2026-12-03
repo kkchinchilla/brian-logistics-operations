@@ -12,18 +12,20 @@ function password(value){
  if(typeof value!=='string'||value.length<8||new TextEncoder().encode(value).length>72)fail('新密碼至少 8 個字元，且不得超過 72 位元組。');
  return value;
 }
-function details(body){
+function details(body,now){
  const name=typeof body.name==='string'?body.name.trim():'';
  if(!name||name.length>70)fail('請填寫姓名（1–70 字）。');
  if(!['driver','dispatcher'].includes(body.role))fail('請選擇司機或主管。');
- return {name,role:body.role,billing:payrollInput(body)};
+ return {name,role:body.role,billing:payrollInput(body,now)};
 }
-function payrollInput(body){
+function payrollInput(body,now){
  const keys=['payroll_enabled','payroll_effective_from','payroll_expected_revision'];
  if(!keys.some(k=>Object.hasOwn(body,k)))return {}; // Older clients preserve existing settings; new accounts default to 是.
  if(typeof body.payroll_enabled!=='boolean')fail('請選擇計費「是」或「否」。');
- const date=body.payroll_effective_from;
- if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<'1900-01-01'||date>'9998-12-31'||!Number.isFinite(Date.parse(date+'T00:00:00Z'))||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)fail('請選擇有效的計費生效日。');
+ // The trusted server clock determines the service date, regardless of the browser's clock or timezone.
+ const date=now().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
+ // A cached older editor must not silently apply a chosen future/past date to today.
+ if(Object.hasOwn(body,'payroll_effective_from')&&body.payroll_effective_from!==date)fail('計費設定改為儲存當日起生效，請重新整理帳號頁面後再試。');
  if(!Number.isSafeInteger(body.payroll_expected_revision)||body.payroll_expected_revision<0)fail('計費版本無效，請重新載入帳號。');
  return {p_payroll_enabled:body.payroll_enabled,p_payroll_effective_from:date,p_payroll_expected_revision:body.payroll_expected_revision};
 }
@@ -39,7 +41,7 @@ function authError(error){
  if(error?.status===429)return new Failure(429,'操作次數過多，請稍後再試。');
  return new Failure(502,'帳號服務暫時無法完成操作，請重新整理確認後再試。');
 }
-export function createAccountHandler({createClient,url,publicKey,secretKey,allowedOrigin,allowedOrigins=allowedOrigin?[allowedOrigin]:[]}) {
+export function createAccountHandler({createClient,url,publicKey,secretKey,allowedOrigin,allowedOrigins=allowedOrigin?[allowedOrigin]:[],now=()=>new Date()}) {
  const origins=new Set(allowedOrigins);
  return async function handle(request){
   const origin=request.headers.get('Origin');
@@ -75,7 +77,7 @@ export function createAccountHandler({createClient,url,publicKey,secretKey,allow
     if(r.error)throw new Failure(409,'使用者資料已變更或無法儲存，請重新整理後再試。');
    };
    if(body.action==='create'){
-    const {name,role,billing}=details(body),phone=phoneInput(body),pass=password(body.password);
+    const {name,role,billing}=details(body,now),phone=phoneInput(body),pass=password(body.password);
     const result=await admin.auth.admin.createUser({phone,password:pass,phone_confirm:true});
     if(result.error||!result.data?.user?.id)throw authError(result.error);
     const target=result.data.user.id;
@@ -93,7 +95,7 @@ export function createAccountHandler({createClient,url,publicKey,secretKey,allow
    if(!target||target.deleted)fail('此帳號不存在或已刪除。',404);
    if(body.action!=='delete'&&!target.active)fail('此帳號已停用。',409);
    if(body.action==='edit'){
-    const {name,role,billing}=details(body);
+    const {name,role,billing}=details(body,now);
     if(target.is_owner&&role!=='dispatcher')fail('無法變更管理員角色。',403);
     await apply('edit',target.id,{p_name:name,p_role:role,...billing});
     return respond({ok:true,message:'帳號資料已更新。'});

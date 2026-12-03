@@ -24,7 +24,7 @@ module.exports=actor=>base(actor)+`
    if(f.state.billingFailure)return {error:{context:{json:async()=>({error:'計費設定已變更，請重新載入後再試'})}}};
    p.display_name=body.name;p.role=body.role;
    if(Object.hasOwn(body,'payroll_enabled')){
-    p.payroll_revision++;p.payroll_history.push({id:p.payroll_revision,enabled:body.payroll_enabled,effective_from:body.payroll_effective_from});
+    p.payroll_revision++;p.payroll_history.push({id:p.payroll_revision,enabled:body.payroll_enabled,effective_from:'2026-12-03'});
     p.payroll_enabled=p.payroll_history.filter(r=>r.effective_from<='2026-12-03').sort((a,b)=>b.effective_from.localeCompare(a.effective_from)||b.id-a.id)[0]?.enabled??true;
    }
   }
