@@ -438,7 +438,7 @@ function scheduleEditor(run=null){
   const payload={service_date:boardDate,route_id:Number(route.id),driver_id:chosen('plan-driver'),vehicle_id:Number(chosen('plan-vehicle')),dispatcher_notes:chosen('plan-notes').trim()||null};
   if(slotReady){
    const category=chosen('plan-category'),slot=Number(chosen('plan-slot'));
-   if(!attendanceGroups.some(g=>g.name===category)||!Number.isInteger(slot)||slot<1||slot>slotCounts[category])throw Error('請指定有效的出勤類別與欄位序號。如需增加欄位，請 Brian 在「表格設定」調整當日欄數。');
+   if(!attendanceGroups.some(g=>g.name===category)||!Number.isInteger(slot)||slot<1||slot>slotCounts[category])throw Error('請指定有效的出勤類別與欄位序號。如需增加欄位，請管理員在「表格設定」調整當日欄數。');
    if(runs.some(x=>x.id!==run?.id&&x.driver_id===payload.driver_id&&x.attendance_category===category&&x.attendance_slot_index===slot))throw Error('此司機的同類別欄位已排入其他趟次，請選擇另一個序號。');
    if(extraTrips.some(x=>x.status==='active'&&x.driver_id===payload.driver_id&&x.attendance_category===category&&x.attendance_slot_index===slot))throw Error('此欄位已有臨時實際趟次，請先處理該紀錄。');
    payload.attendance_category=category;payload.attendance_slot_index=slot;

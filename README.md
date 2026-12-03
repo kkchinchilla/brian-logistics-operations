@@ -1,6 +1,6 @@
 # 貨易通
 
-Current web release: **Increment 1.4.80 — Simple billing toggle and supervisor name colors** (2026-12-03). See the [increment record](docs/INCREMENT_1_4_80.md). Android packaging remains at the existing testing release; this increment deploys the web system.
+Current web release: **Increment 1.4.81 — Additional administrator access** (2026-12-03). See the [increment record](docs/INCREMENT_1_4_81.md). Android packaging remains at the existing testing release; this increment deploys the web system.
 
 Traditional Chinese logistics dispatch, daily attendance, route and vehicle management, and monthly payroll reconciliation. Vanilla HTML/CSS/JavaScript with Supabase Auth, PostgreSQL, RPCs and row-level security.
 
@@ -8,7 +8,9 @@ Traditional Chinese logistics dispatch, daily attendance, route and vehicle mana
 
 底薪 is excluded. 值班、跟車、學習 each use a shared per-assignment rate set by Brian. Additional rules from 台11508.xls are outside the accepted scope. Company-layout Excel export and frozen paid-month amounts remain future work.
 
-Active 主管 except Brian can receive runs on the attendance board while retaining their management dashboards. Their names appear in yellow on the attendance board. Brian sets each account's **計費：是／否** (default 是); changes automatically apply to work dated today onward using Taiwan time, with no date input. 否 periods retain all attendance records/counts but exclude every payroll component, including rental deductions and adjustments. Records before the day of a change retain their prior billing setting; months spanning a change show 部分計費.
+Brian and Karen have the 管理員 role, with the same account, finance, rate, catalog-deletion and table-setting access. Other supervisors retain their existing permissions.
+
+Active 主管 except Brian can receive runs on the attendance board while retaining their management dashboards. Their names appear in yellow on the attendance board. Administrators set each account's **計費：是／否** (default 是); changes automatically apply to work dated today onward using Taiwan time, with no date input. 否 periods retain all attendance records/counts but exclude every payroll component, including rental deductions and adjustments. Records before the day of a change retain their prior billing setting; months spanning a change show 部分計費.
 
 Reopening an attendance date keeps its last confirmed records in monthly reporting. Draft edits remain on the attendance board until the next 「確認結案」 replaces that date’s report contents, including deletions. The monthly report labels dates awaiting reconfirmation. Dates never confirmed remain excluded.
 

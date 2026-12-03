@@ -18,7 +18,7 @@ const VehicleDeletion1471=(()=>{
   if(menuAnchor===b){closeMenu(true);return;}closeMenu();if(!allowed())return;
   const v=vehicles.find(x=>String(x.id)===b.dataset.vehicleMore);if(!v||v.deleted_at)return;
   menuAnchor=b;b.setAttribute('aria-expanded','true');menu=document.createElement('div');menu.id='vehicle-menu1471';menu.setAttribute('role','menu');
-  menu.innerHTML=`<div class="vehicle-menu-context1471">${esc(v.plate_number)}</div><button type="button" role="menuitem" class="vehicle-delete-item1471">刪除車輛</button><small>僅 Brian 可操作</small>`;
+  menu.innerHTML=`<div class="vehicle-menu-context1471">${esc(v.plate_number)}</div><button type="button" role="menuitem" class="vehicle-delete-item1471">刪除車輛</button><small>僅管理員可操作</small>`;
   document.body.append(menu);const r=b.getBoundingClientRect(),m=menu.getBoundingClientRect();
   menu.style.left=Math.max(12,Math.min(innerWidth-m.width-12,r.right-m.width))+'px';
   menu.style.top=Math.max(12,Math.min(innerHeight-m.height-12,r.bottom+6))+'px';

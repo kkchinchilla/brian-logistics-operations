@@ -5,14 +5,14 @@ const root=path.resolve(__dirname,'../..'),out=path.join(__dirname,'_screenshots
 const fixture=fs.readFileSync(path.join(root,'tests/increment_1421/fixture.js'),'utf8').replaceAll('2026-10-25','2026-10-30');
 function backend(actor){return fixture+`
  const f=attendanceFixture1421;f.state.actor=${JSON.stringify(actor)};
- f.tables.profiles.push({id:'owner',display_name:'展示管理員',role:'dispatcher',active:true});
+ f.tables.profiles.push({id:'owner',display_name:'展示管理員',role:'dispatcher',active:true},{id:'admin-two',display_name:'第二位管理員',role:'dispatcher',active:true});
  f.tables.delivery_regions=[{id:1,name:'北區'}];f.tables.delivery_temperature_zones=[{name:'常溫'},{name:'冷藏'}];
  f.tables.delivery_region_zone_rates=[];f.tables.duty_assignment_rates=[];
  for(const r of f.tables.routes)r.delivery_region_id=1;
  f.db.auth.getSession=async()=>({data:{session:{user:{id:f.state.actor}}}});
  const originalRPC=f.db.rpc;
  f.db.rpc=async(name,args)=>{
-  if(name==='dashboard_get_capabilities')return {data:{increment:'1.4.6',can_manage_finance:f.state.actor==='owner'}};
+  if(name==='dashboard_get_capabilities')return {data:{increment:'1.4.6',can_manage_finance:['owner','admin-two'].includes(f.state.actor)}};
   if(name==='dashboard_get_calculated_payroll'){
    f.state.calls.push({rpc:name,args});
    const finalized={version:147,month:args.p_month,deliveries:[],standby:[],special_work:[],attendance_records:[],original_runs:[],dates:[]};
@@ -21,10 +21,10 @@ function backend(actor){return fixture+`
   }
   return originalRPC(name,args);
  };
- f.db.functions={invoke:async()=>({data:{actor_id:f.state.actor,users:f.tables.profiles.map(p=>({...p,is_owner:p.id==='owner',phone:'886900000001',phone_confirmed:true}))}})};
+ f.db.functions={invoke:async()=>({data:{actor_id:f.state.actor,users:f.tables.profiles.map(p=>({...p,is_owner:p.id==='owner',is_admin:['owner','admin-two'].includes(p.id),phone:'886900000001',phone_confirmed:true}))}})};
  const db=f.db;
 `}
-const cases=[['driver-one','attendance'],['supervisor','attendance'],['supervisor','routes'],['supervisor','vehicles'],...['attendance','routes','vehicles','monthly','accounts'].map(p=>['owner',p])];
+const cases=[['driver-one','attendance'],['supervisor','attendance'],['supervisor','routes'],['supervisor','vehicles'],...['attendance','routes','vehicles','monthly','accounts'].flatMap(p=>[['owner',p],['admin-two',p]])];
 const ready={attendance:'#driver-content .driver-card,#attendance-table table',routes:'#routes-body tr',vehicles:'#fleet-table table',monthly:'#monthly-body table',accounts:'#account-list table'};
 const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.json':'application/json'};
 (async()=>{

@@ -4,7 +4,7 @@ let checks=0;const ok=(name,v=true)=>{assert.ok(v,name);checks++;console.log('PA
 const owner={id:'owner',display_name:'Brian',role:'dispatcher',active:true,is_owner:true,phone:'886900000001'},driver={id:'driver',display_name:'Test driver',role:'driver',active:true,is_owner:false,phone:''};
 const secret='test-server-key',url='https://example.supabase.co',origin='https://kkchinchilla.github.io';
 function setup(config={}){
- const calls=[],users=structuredClone([owner,driver]);let privileged=0;
+ const calls=[],users=structuredClone([owner,driver,...(config.secondAdmin?[{id:'admin-two',display_name:'Second admin',role:'dispatcher',active:true,is_admin:true,is_owner:false}]:[])]);let privileged=0;
  const createClient=(_,key,options)=>{
   if(key!==secret)return {auth:{getUser:async(token)=>{calls.push(['verify',token]);return config.noUser?{error:{}}:{data:{user:{id:config.actor||'owner',user_metadata:{can_manage_finance:true}}}};}},rpc:async()=>config.denied?{error:{}}:{data:{actor_id:config.actor||'owner'}}};
   privileged++;
@@ -66,4 +66,7 @@ for(const [instant,date] of [['2026-12-03T15:59:59Z','2026-12-03'],['2026-12-03T
 }ok('the automatic billing date changes at Taiwan midnight, not UTC midnight');
 e=setup();response=await e.run({...create,...billing,payroll_effective_from:'2026-12-03'});assert.equal(response.status,200);ok('cached older clients can still save the same current-day setting');
 e=setup();response=await e.run({...create,...billing,payroll_effective_from:'2026-12-15'});assert.equal(response.status,400);assert.match(response.body.error,/重新整理/);assert(!e.calls.some(c=>c[0]==='create'));ok('a cached custom-date request receives a refresh instruction before any mutation');
+e=setup({actor:'admin-two',secondAdmin:true});response=await e.run({...create,...billing});assert.equal(response.status,200);assert.equal(e.calls.find(c=>c[0]==='dashboard_account_save')[1].p_actor,'admin-two');ok('verified additional administrator can create accounts and set billing under their own actor ID');
+for(const target of ['owner','admin-two']){e=setup({actor:'admin-two',secondAdmin:true});assert.equal((await e.run({action:'edit',user_id:target,name:'Protected',role:'driver'})).status,403);assert.equal((await e.run({action:'delete',user_id:target,confirm_name:'Protected'})).status,403);}ok('all administrator accounts are protected from deletion or role demotion');
+e=setup({actor:'admin-two',secondAdmin:true});response=await e.run({action:'password',user_id:'admin-two',password:create.password});assert.equal(response.body.self_relogin,true);response=await e.run({action:'password',user_id:'owner',password:create.password});assert.equal(response.body.self_relogin,false);ok('additional admin credential updates require relogin only when editing their own account');
 console.log(`RESULT: ${checks} account Edge Function checks passed`);

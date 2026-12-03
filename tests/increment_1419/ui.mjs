@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 const html=fs.readFileSync('ui-accounts.html','utf8');
 let checks=0;const ok=(name,v=true)=>{assert.ok(v,name);checks++;console.log('PASS:',name);};
 const users=[{id:'owner',display_name:'Brian',role:'dispatcher',is_owner:true,active:true,phone:'886900000001',phone_confirmed:true},{id:'driver',display_name:'Test driver',role:'driver',is_owner:false,active:true,phone:'',phone_confirmed:false},{id:'deleted',display_name:'Former driver',role:'driver',active:false,phone:'',deleted:true}];
-async function setup(allowed=true){
+async function setup(allowed=true,actor='owner'){
  const dom=new JSDOM(html,{url:'https://example.invalid/ui-accounts.html',runScripts:'outside-only'}),ctx=dom.getInternalVMContext(),calls=[];
  // Production initializes through DOMContentLoaded. Fire it manually only after mocks are installed.
  await new Promise(resolve=>dom.window.addEventListener('load',resolve));
  ctx.TextEncoder=TextEncoder;
  let nextResult=null,hold=null;
- ctx.db={functions:{invoke:async(name,{body})=>{calls.push(structuredClone(body));if(hold)await hold;if(nextResult){const r=nextResult;nextResult=null;return r;}return body.action==='list'?{data:{users:structuredClone(users),actor_id:'owner'}}:{data:{ok:true,message:'已儲存'}};}},auth:{signOut:async()=>({})}};
+ ctx.db={functions:{invoke:async(name,{body})=>{calls.push(structuredClone(body));if(hold)await hold;if(nextResult){const r=nextResult;nextResult=null;return r;}return body.action==='list'?{data:{users:structuredClone(users),actor_id:actor}}:{data:{ok:true,message:'已儲存'}};}},auth:{signOut:async()=>({})}};
  ctx.DashboardAccess146={load:async()=>allowed,finance:()=>allowed};
  vm.runInContext(fs.readFileSync('js/production-common.js','utf8'),ctx);
  vm.runInContext("currentProfile={role:'dispatcher',display_name:'Brian'};",ctx);
@@ -21,7 +21,7 @@ async function setup(allowed=true){
  return {ctx,dom,el,calls,submit,fail:message=>{nextResult={error:{context:{json:async()=>({error:message})}}};},hold:p=>{hold=p;}};
 }
 users.forEach(u=>Object.assign(u,{payroll_enabled:true,payroll_revision:0,payroll_history:[]}));
-let e=await setup(false);ok('direct navigation by non-owner never calls account endpoint',e.calls.length===0&&e.el('page').textContent.includes('僅限 Brian'));e.dom.window.close();
+let e=await setup(false);ok('direct navigation by non-owner never calls account endpoint',e.calls.length===0&&e.el('page').textContent.includes('僅限管理員'));e.dom.window.close();
 e=await setup();ok('existing users render and deleted users are excluded by default',e.el('account-list').textContent.includes('Test driver')&&!e.el('account-list').textContent.includes('Former driver'));ok('unconfigured phones show an actionable state',e.el('account-list').textContent.includes('待設定手機'));
 assert.equal(e.dom.window.document.querySelector('[data-account-action="delete"][data-id="owner"]'),null);ok('owner has no delete control');
 e.el('account-filter').value='deleted';e.ctx.renderAccounts();ok('deleted accounts remain read-only in history view',e.el('account-list').textContent.includes('Former driver')&&e.dom.window.document.querySelectorAll('[data-account-action]').length===0);
@@ -39,4 +39,12 @@ const css=fs.readFileSync('css/access-146.css','utf8');ok('account links fail cl
 e.ctx.openAccountEditor('create');assert.equal(e.el('account-payroll-enabled').value,'true');assert.equal(e.el('account-payroll-date'),null);assert.equal(e.dom.window.document.querySelector('.account-billing-history'),null);ok('new accounts default to 計費是 with no date or scheduling controls');e.ctx.closeModal();
 e.ctx.openAccountEditor('edit','driver');e.el('account-payroll-enabled').value='false';await e.submit();const billingEdit=e.calls.filter(c=>c.action==='edit'&&c.user_id==='driver').at(-1);assert.equal(billingEdit.payroll_enabled,false);assert(!Object.hasOwn(billingEdit,'payroll_effective_from'));assert.equal(billingEdit.payroll_expected_revision,0);ok('billing edit submits only the selected account, boolean and revision; the server supplies today');
 e.ctx.openAccountEditor('edit','driver');e.el('account-name-input').value='Renamed';await e.submit();assert(!Object.hasOwn(e.calls.filter(c=>c.action==='edit').at(-1),'payroll_enabled'));ok('name-only edits preserve existing billing history');
+e.dom.window.close();
+users.push({id:'admin-two',display_name:'Second admin',role:'dispatcher',is_admin:true,is_owner:false,active:true,phone:'886900000002',phone_confirmed:true,payroll_enabled:true,payroll_revision:0,payroll_history:[]});
+e=await setup(true,'admin-two');
+const adminRow=e.dom.window.document.querySelector('[data-account-action="edit"][data-id="admin-two"]').closest('tr');assert.equal(adminRow.querySelector('[data-label="角色"]').textContent,'管理員');assert.match(adminRow.querySelector('.account-owner').textContent,/自己/);
+const brianRow=e.dom.window.document.querySelector('[data-account-action="edit"][data-id="owner"]').closest('tr');assert(!brianRow.querySelector('.account-owner').textContent.includes('自己'));assert.equal(e.dom.window.document.querySelectorAll('[data-account-action="delete"][data-id="admin-two"]').length,0);
+e.el('account-filter').value='admin';e.ctx.renderAccounts();assert.equal(e.dom.window.document.querySelectorAll('.accounts-table tbody tr').length,2);ok('both admin accounts have the 管理員 role, correct self marker and no delete control');
+e.ctx.openAccountEditor('edit','admin-two');assert(e.el('account-role').disabled);assert.equal(e.el('account-role').selectedOptions[0].textContent,'管理員');e.ctx.closeModal();
+e.ctx.openAccountEditor('password','admin-two');assert(e.el('modal-fields').textContent.includes('儲存後會登出'));e.ctx.closeModal();e.ctx.openAccountEditor('password','owner');assert(!e.el('modal-fields').textContent.includes('儲存後會登出'));e.ctx.closeModal();ok('additional admin role is protected and relogin notice appears only for the current account');
 e.dom.window.close();console.log(`RESULT: ${checks} account UI checks passed`);

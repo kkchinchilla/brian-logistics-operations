@@ -9,7 +9,7 @@
  const select=(label,id,body)=>`<label for="${id}">${label}</label><select class="field" id="${id}">${body}</select>`;
  const reason=(value='')=>`<label for="pricing-reason">依據／原因（必填）</label><textarea class="field" id="pricing-reason" maxlength="2000" rows="3">${esc(value)}</textarea>`;
  function checkedReason(){const v=chosen('pricing-reason').trim();if(!v||v.length>2000)throw Error('請填寫 1 至 2000 字的依據／原因');return v;}
- async function rpc(fn,args){if(!finance())throw Error('僅 Brian 可設定計薪');const {data,error}=await db.rpc(fn,args);if(error)throw error;if(!data||typeof data!=='object')throw Error('設定未成功回傳，請重新整理確認');return data;}
+ async function rpc(fn,args){if(!finance())throw Error('僅管理員可設定計薪');const {data,error}=await db.rpc(fn,args);if(error)throw error;if(!data||typeof data!=='object')throw Error('設定未成功回傳，請重新整理確認');return data;}
  async function refresh(){const ok=await loadMonth();if(!ok)notify('設定已儲存，但報表重新整理失敗；請重新載入頁面。');else notify('計薪設定已儲存，基本項目對帳已更新。');}
  function setState(next){state=next;}
  function render(){

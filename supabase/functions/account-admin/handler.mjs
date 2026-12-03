@@ -61,7 +61,7 @@ export function createAccountHandler({createClient,url,publicKey,secretKey,allow
    const verified=await caller.auth.getUser(token);
    if(verified.error||!verified.data?.user?.id)fail('登入已失效，請重新登入。',401);
    const context=await caller.rpc('dashboard_account_admin_context');
-   if(context.error||context.data?.actor_id!==verified.data.user.id)fail('帳號管理僅限 Brian 使用；若已登出，請重新登入。',403);
+   if(context.error||context.data?.actor_id!==verified.data.user.id)fail('帳號管理僅限管理員使用；若已登出，請重新登入。',403);
    // Never construct an admin client until identity and live-session permission pass.
    const admin=createClient(url,secretKey,options);
    const raw=await request.text();if(raw.length>8192)fail('資料過長。',413);
@@ -96,12 +96,12 @@ export function createAccountHandler({createClient,url,publicKey,secretKey,allow
    if(body.action!=='delete'&&!target.active)fail('此帳號已停用。',409);
    if(body.action==='edit'){
     const {name,role,billing}=details(body,now);
-    if(target.is_owner&&role!=='dispatcher')fail('無法變更管理員角色。',403);
+    if((target.is_admin||target.is_owner)&&role!=='dispatcher')fail('無法變更管理員角色。',403);
     await apply('edit',target.id,{p_name:name,p_role:role,...billing});
     return respond({ok:true,message:'帳號資料已更新。'});
    }
    if(body.action==='delete'){
-    if(target.is_owner||target.id===actor)fail('無法刪除自己的管理員帳號。',403);
+    if(target.is_admin||target.is_owner||target.id===actor)fail('無法刪除管理員帳號或自己的帳號。',403);
     if(body.confirm_name!==target.display_name)fail('請輸入使用者姓名以確認刪除。');
     await apply('delete_requested',target.id);
     const result=await admin.auth.admin.deleteUser(target.id,true);

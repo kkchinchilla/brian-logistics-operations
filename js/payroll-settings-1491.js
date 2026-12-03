@@ -14,7 +14,7 @@
    field('生效日','supplement-from',selected.month+'-01','date')+
    field('租車費用（NT$／趟，自薪資扣除）','supplement-rental','','number')+
    `<p class="note">金額請填正數或 0，系統依已結案租車配送趟數自動扣除。0 表示明確設為零。</p><label for="supplement-reason">變更原因（必填）</label><textarea class="field" id="supplement-reason" maxlength="2000" rows="3"></textarea><p class="note">新設定自生效日起套用，直到下一個生效版本。同日更正採最新版本，歷次紀錄保留；回溯生效日會更新該期間的月報試算。</p><details><summary>查看設定紀錄（${rates.length} 筆）</summary>${wrapTable(['項目','金額','生效日','原因','版本'],history)}</details>`,async()=>{
-    if(!finance())throw Error('僅 Brian 可設定租車費用');
+    if(!finance())throw Error('僅管理員可設定租車費用');
     const parse=id=>{const raw=chosen(id).trim();if(raw==='')return null;if(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>10000000)throw Error('金額請輸入 0 至 10,000,000 的整數；租車費用會自動扣除');return Number(raw);};
     const rental=parse('supplement-rental'),date=chosen('supplement-from'),reason=chosen('supplement-reason').trim();
     if(rental===null)throw Error('請填寫租車費用');
