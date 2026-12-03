@@ -23,7 +23,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    await page.locator('#new-run').click();const options=await page.locator('#plan-driver option').evaluateAll(xs=>xs.map(x=>x.value));assert(options.includes('supervisor'));assert(!options.includes('owner'));assert(!options.includes('inactive-supervisor'));await page.locator('#modal-cancel').click();
    await page.locator('#template-open').click();await page.waitForFunction(()=>plan143.open&&!plan143.busy);await page.locator('#template-driver').selectOption('supervisor');await page.waitForFunction(()=>plan143.driver==='supervisor'&&!plan143.busy);
    await page.locator('[data-plan-action="save"]').click();await page.waitForFunction(()=>attendanceFixture1421.state.calls.some(c=>c.rpc==='dashboard_save_day_template'&&c.args.p_driver_id==='supervisor'));
-   assert.equal(await page.locator('#plan-error').textContent(),'');await page.locator('#plan-x').click();
+   await page.waitForFunction(()=>!plan143.busy&&plan143.saved?.rows.length===0);assert.match(await page.locator('#plan-error').textContent(),/已儲存/);await page.locator('#plan-x').click();
    if(actor==='supervisor'){assert.equal(await page.locator('[data-account-nav]:visible').count(),0);assert.equal(await page.locator('a[href="ui-monthly.html"]:visible').count(),0);}
    ok(actor+': supervisor appears in attendance and assignment/template selectors; Brian/inactive accounts are excluded; management permissions are unchanged');
   }
