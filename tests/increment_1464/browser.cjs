@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'../..'),out=path.join(__dirname,'_screenshots
 const fixture=fs.readFileSync(path.join(root,'tests/increment_1421/fixture.js'),'utf8').replaceAll('2026-10-25','2026-10-30');
 function backend(actor){return fixture+`
  const f=attendanceFixture1421;f.state.actor=${JSON.stringify(actor)};
- f.tables.profiles.push({id:'owner',display_name:'展示管理員',role:'dispatcher',active:true},{id:'admin-two',display_name:'第二位管理員',role:'dispatcher',active:true});
+ f.tables.profiles.push({id:'owner',display_name:'展示管理員',role:'dispatcher',active:true,is_admin:true},{id:'admin-two',display_name:'第二位管理員',role:'dispatcher',active:true,is_admin:true});
  f.tables.delivery_regions=[{id:1,name:'北區'}];f.tables.delivery_temperature_zones=[{name:'常溫'},{name:'冷藏'}];
  f.tables.delivery_region_zone_rates=[];f.tables.duty_assignment_rates=[];
  for(const r of f.tables.routes)r.delivery_region_id=1;
